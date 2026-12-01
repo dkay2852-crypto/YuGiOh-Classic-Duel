@@ -2546,7 +2546,7 @@
         <p><strong>Story:</strong> A short scene plays when you arrive, before and after each tournament duel, and after you beat Pegasus. Tap to advance, or Skip. Settings can skip every scene. Win and loss have different lines.</p>
         <p><strong>New cards:</strong> The first copy of a card, from a booster, Grandpa's shop, an ante, or another reward, shows a NEW badge and a glow when it is revealed. The binder keeps NEW on that card until you tap it. A green count on Card Binder is how many of those you have not opened yet. Cards you already owned are treated as seen.</p>
         <p><strong>Daily Puzzle:</strong> One puzzle for today's date. The board, hands, and Life Points are already set. Win that turn with the rules named on the puzzle, Classic or Duelist Kingdom. Hint and Retry sit on the duel screen. The first solve of the day pays 40 Duel Points. Solving on back-to-back days raises a streak. Reset Progress clears the streak.</p>
-        <p><strong>Card Shop:</strong> Grandpa sells booster packs for Duel Points, from the main menu or the shop stop on the island. Buy 1, Buy 5, or Buy 10. Five and ten open together: a grid of every card, with NEW and foil badges, and Reveal all or Skip. A daily deal, picked from today's date, sells one card at a discount. A foil deal shows SR, UR, or SCR on the card, with the same colored border as the rest of the game. Tap the card picture to read it. Sell lists each spare separately: a normal copy, then Super, Ultra, and Secret. It will not sell a copy a saved deck still needs, and it asks before the card leaves. Wins pay more against harder duelists. Staying at half your Life Points or higher pays a bonus. A loss pays a little. A set unlocks when you beat its duelist. Duel Points are saved on this device. Reset Progress clears them.</p>
+        <p><strong>Card Shop:</strong> Grandpa sells booster packs for Duel Points, from the main menu or the shop stop on the island. Buy 1, Buy 5, or Buy 10. Five and ten open together: a grid of every card, with NEW and foil badges, and Reveal all or Skip. A daily deal, picked from today's date, sells one card at a discount. A foil deal shows SR, UR, or SCR on the card, with the same colored border as the rest of the game. Tap the card picture to read it. Sell lists each spare separately: a normal copy, then Super, Ultra, and Secret. It will not sell a copy a saved deck still needs, and it asks before the card leaves. Wins pay more against harder duelists. Staying at half your Life Points or higher pays a bonus. A loss pays a little. A set unlocks when you beat its duelist. Legacy of Darkness unlocks when you beat Pegasus. Duel Points are saved on this device. Reset Progress clears them.</p>
         <p><strong>During a duel:</strong> Tap a monster in your Main Phase and choose Change Position. Once each turn, a face-up monster can switch between Attack and Defense, and a face-down Defense monster can Flip Summon into Attack. Not the turn it was summoned or Set, and not after it attacked. Tap Log for every action. Hold a card to read its full text, ATK, DEF, and type. Each opponent brings their own arena behind the cards.</p>
         <p><strong>Traps:</strong> Set a trap, then activate it on a later turn. Gravity Bind, while face-up, stops Level 4 or higher monsters from attacking. The Attack button shows the reason when a card blocks the swing. Trap Hole, Mirror Force, and the other traps in the card list resolve at their own timing.</p>
         <p><strong>Weekly Challenges:</strong> Challenges on the main menu shows 3 to 5 goals for the calendar week. The set is the same all week on this device, then a new set arrives with the next week. Bars fill as you play. Each goal pays Duel Points, and some pay a pack, once that week. Finish every goal to build a streak. Reset Progress clears it.</p>
@@ -3007,6 +3007,7 @@
     "Machine Conversion Factory": { race: "Machine", atk: 300, def: 300 },
     "Invigoration": { attr: "EARTH", atk: 400, def: -200 },
     "Sword of Dark Destruction": { attr: "DARK", atk: 400, def: -200 },
+    "Fusion Sword Murasame Blade": { race: "Warrior", atk: 800, def: 0 },
   };
 
   const SIMPLE_SPELLS = new Set([
@@ -3020,6 +3021,12 @@
     "Dian Keto the Cure Master", "Card Destruction", "Graceful Charity", "De-Spell",
     "Scapegoat", "The Flute of Summoning Dragon", "Ancient Telescope", "The Inexperienced Spy",
     "Last Will", "Soul Exchange",
+  ]);
+
+  const LOD_SPELLS = new Set([
+    "Reinforcement of the Army", "Creature Swap", "The Warrior Returning Alive",
+    "Dragon's Gunfire", "Stamping Destruction", "A Wingbeat of Giant Dragon",
+    "Emergency Provisions",
   ]);
 
   const FUSIONS = [
@@ -3168,6 +3175,7 @@
     { id: "mrl", label: "Magic", title: "Magic Ruler", set: "Magic Ruler" },
     { id: "psv", label: "Pharaoh", title: "Pharaoh's Servant", set: "Pharaoh's Servant" },
     { id: "lon", label: "Labyrinth", title: "Labyrinth of Nightmare", set: "Labyrinth of Nightmare" },
+    { id: "lod", label: "Darkness", title: "Legacy of Darkness", set: "Legacy of Darkness" },
     { id: "srl", label: "Spell", title: "Spell Ruler", set: "Spell Ruler" },
     { id: "unlock", label: "Unlocks", title: "Exodia and the Gods" },
     { id: "extra", label: "Extras", title: "Other classic cards" },
@@ -3187,6 +3195,7 @@
     { set: "Pharaoh's Servant", short: "Pharaoh's Servant", price: 150, key: "keith", gate: "Keith" },
     { set: "Labyrinth of Nightmare", short: "Labyrinth of Nightmare", price: 180, key: "panik", gate: "Panik" },
     { set: "Spell Ruler", short: "Spell Ruler", price: 220, key: "pegasus", gate: "Pegasus" },
+    { set: "Legacy of Darkness", short: "Legacy of Darkness", price: 260, key: "lod", gate: "Pegasus" },
   ];
   /* Handcrafted boards. The local calendar day picks one. Win before the turn ends. */
   const PUZZLES = [
@@ -5992,6 +6001,12 @@
       def = base && base.def != null ? base.def : 0;
     }
     if (cardInst.swapped) { const t = atk; atk = def; def = t; }
+    if (cardInst.name === "Gradius' Option") {
+      const host = cardInst.optionOf ? monsterByUid(cardInst.optionOf) : null;
+      if (!host || host.name !== "Gradius") return { atk: 0, def: 0 };
+      return getStats(host);
+    }
+    if (cardInst.behemothSmall) { atk = 1000; def = 1000; }
     if (cardInst.name === "Slifer the Sky Dragon") {
       const owner = controllerOf(cardInst);
       const n = owner ? owner.hand.length : 0;
@@ -6041,6 +6056,19 @@
     if (cardInst.wallDef) addDef += cardInst.wallDef;
     if (cardInst.snakeDef) addDef -= cardInst.snakeDef;
     if (cardInst.weakAtk) addAtk -= cardInst.weakAtk;
+    if (cardInst.lilyBoost) addAtk += 3000;
+    if (cardInst.ryuBoost) { addAtk += 1000; addDef += 1000; }
+    if (cardInst.minionBoost) { addAtk += 700; addDef += 700; }
+    if (state && cardInst.faceup !== false && effectiveRace(cardInst) === "Warrior") {
+      const owner = controllerOf(cardInst);
+      if (owner) {
+        const copies = faceups("The A. Forces").filter((x) => x.owner === owner).length;
+        if (copies) {
+          const tribe = owner.monsters.filter((m) => m && m.faceup && (effectiveRace(m) === "Warrior" || effectiveRace(m) === "Spellcaster")).length;
+          addAtk += 200 * tribe * copies;
+        }
+      }
+    }
     if (state && state.reverseTrap === state.turnCount) {
       addAtk = -addAtk;
       addDef = -addDef;
@@ -6147,7 +6175,10 @@
   function tributesNeeded(card) {
     if (!state || state.rules === "dk") return 0;
     const name = (card && card.name) || "";
-    const level = (card && card.ref && card.ref.level) || 0;
+    let level = (card && card.ref && card.ref.level) || 0;
+    if (card && card.ref && card.ref.attribute === "WATER" && anyFaceup("A Legendary Ocean") && level > 0) {
+      level = Math.max(1, level - 1);
+    }
     if (isGodName(name)) return 3;
     if (level >= 7) return 2;
     if (level >= 5) return 1;
@@ -6174,6 +6205,7 @@
     "Earthshaker", "Gamble", "Gift of The Mystical Elf", "Graverobber", "Jar of Greed",
     "Lightforce Sword", "Snake Fang", "Solomon's Lawbook", "Time Seal", "Two-Pronged Attack",
     "Just Desserts", "Reinforcements", "Castle Walls", "Reverse Trap",
+    "Disappear", "Ready for Intercepting", "Burst Breath", "Fiend Comedian",
   ]);
   const FIELD_BONUS = {
     Forest: { races: ["Insect", "Beast", "Plant", "Beast-Warrior"], atk: 200, def: 200 },
@@ -6189,6 +6221,7 @@
     "Mystic Plasma Zone": { attr: "DARK", atk: 500, def: -400 },
     "Rising Air Current": { attr: "WIND", atk: 500, def: -400 },
     Umiiruka: { attr: "WATER", atk: 500, def: -400 },
+    "A Legendary Ocean": { attr: "WATER", atk: 200, def: 200 },
   };
   const DANGER_SPELLS = new Set([
     "Raigeki", "Dark Hole", "Harpie's Feather Duster", "Change of Heart", "Monster Reborn",
@@ -6229,6 +6262,10 @@
   }
 
   function anyFaceup(name) { return faceups(name).length > 0; }
+
+  function umiActive() {
+    return anyFaceup("Umi") || anyFaceup("A Legendary Ocean");
+  }
 
   function effectiveRace(monster) {
     if (!monster || !monster.ref) return "";
@@ -6302,6 +6339,9 @@
     if (isGod(monster)) return "";
     const lock = lockedAttack(monster);
     if (lock) return lock;
+    if (monster.name === "Cave Dragon" && !owner.monsters.some((m) => m && m.uid !== monster.uid && m.faceup && effectiveRace(m) === "Dragon")) return "Needs another Dragon";
+    const sealed = faceups("Array of Revealing Light")[0];
+    if (sealed && sealed.st.sealed && effectiveRace(monster) === sealed.st.sealed && (owner.summonedThisTurn.has(monster.uid) || (monster.summonWay === "flip" && monster.arrived === state.turnCount))) return "Array of Revealing Light";
     if (anyFaceup("Vengeful Bog Spirit") && owner.summonedThisTurn.has(monster.uid)) return "Vengeful Bog Spirit";
     if (anyFaceup("The Dark Door") && owner.attackedThisTurn.size >= 1) return "The Dark Door";
     if (anyFaceup("Toll") && owner.lp < 500) return "Toll";
@@ -6316,6 +6356,7 @@
     if (owner.summonedThisTurn.has(monster.uid)) return "Summoned this turn";
     if (owner.positionChanged.has(monster.uid)) return "Already changed";
     if (owner.attackedThisTurn.has(monster.uid)) return "Already attacked";
+    if (monster.swapLock === state.turnCount) return "Creature Swap";
     if (terLocks(monster)) return "Thousand-Eyes Restrict";
     if (!isGod(monster) && spellbindBlocks(monster)) return "Spellbinding Circle";
     if (!isGod(monster) && jarBlocks(monster)) return "Dragon Capture Jar";
@@ -6357,8 +6398,16 @@
       if (slot >= 0) destroyMonster(owner, slot);
     }
     if (st.name === "Destiny Board" || /Spirit Message/.test(st.name || "")) clearDestiny(owner);
-    if (st.name === "Umi") {
+    if (st.name === "Umi" || st.name === "A Legendary Ocean") {
       faceups("Tornado Wall").forEach((x) => { if (!x.st.leaving) sendSpellToGY(x.owner, x.index); });
+    }
+    if (st.name === "Spiritual Energy Settle Machine") {
+      [state.player, state.ai].forEach((p) => {
+        for (let i = ZONES - 1; i >= 0; i--) {
+          const m = p.monsters[i];
+          if (m && m.faceup && isSpiritCard(m)) returnToHand(p, i);
+        }
+      });
     }
     if (st.name === "Mask of Dispel") { /* the curse leaves with the card */ }
   }
@@ -6514,6 +6563,10 @@
 
   function summonMonsterFrom(owner, card, faceup, pos) {
     if (goatLocked(owner)) return -1;
+    if (isSpiritCard(card)) {
+      log(card.name + " cannot be Special Summoned.");
+      return -1;
+    }
     const slot = firstEmpty(owner.monsters);
     if (slot < 0) return -1;
     owner.monsters[slot] = monFrom(card, {
@@ -6521,6 +6574,8 @@
     });
     owner.summonedThisTurn.add(card.uid);
     onSummonWindow(owner, slot, "special");
+    const born = owner.monsters[slot];
+    if (born && born.name === "Ryu-Kishin Clown") clownShift(owner);
     return slot;
   }
 
@@ -6639,6 +6694,22 @@
 
   async function resolveLeave(owner, monster, how) {
     if (!state || state.winner || !owner || !monster || prohibited(monster.name)) return;
+    if (how === "battle" && state.battleVictor && state.battleVictor.victim === monster.uid && state.battleVictor.name === "Lesser Fiend") {
+      const gi = owner.gy.findIndex((c) => c && c.uid === monster.uid);
+      if (gi >= 0) {
+        banishCard(owner, owner.gy.splice(gi, 1)[0]);
+        log(monster.name + " is banished by Lesser Fiend.");
+      }
+      return;
+    }
+    if (monster.haDesSilent) {
+      log("Dark Ruler Ha Des negates " + monster.name + ".");
+      return;
+    }
+    if (monster.name === "Twin-Headed Behemoth" && (how === "battle" || how === "effect")) {
+      const gy = owner.gy.find((c) => c && c.uid === monster.uid);
+      if (gy) gy.behemothTurn = state.turnCount;
+    }
     const search = GY_SEARCH[monster.name];
     if (search) {
       await searchFromDeck(owner, monster.name, (c) => printedStat(c, search.stat) <= search.max, search.stat);
@@ -6662,6 +6733,10 @@
       }
       if (monster.name === "The Unhappy Maiden") {
         haltBattle("The Unhappy Maiden ends the Battle Phase.");
+        return;
+      }
+      if (monster.name === "Troop Dragon") {
+        await summonOneFromDeck(owner, "Troop Dragon", "Troop Dragon");
         return;
       }
       if (monster.name === "Revival Jam") {
@@ -6694,6 +6769,11 @@
 
   function heal(target, amount, why) {
     if (!target || amount <= 0) return;
+    if (state && why !== "Bad Reaction to Simochi" && faceups("Bad Reaction to Simochi").some((x) => x.owner !== target)) {
+      const n = faceups("Bad Reaction to Simochi").filter((x) => x.owner !== target).length;
+      hurt(target, amount * n, "Bad Reaction to Simochi");
+      return;
+    }
     target.lp += amount;
     log(whoName(target) + " gains " + amount + " Life Points" + (why ? " (" + why + ")" : "") + ".");
     if (!state || state.winner || why === "Fire Princess") return;
@@ -6864,9 +6944,30 @@
         const alive = x.owner.monsters.some((m) => m && m.uid === x.st.hauntUid);
         if (x.st.hauntUid && !alive && !x.st.leaving) sendSpellToGY(x.owner, x.index);
       });
-      if (!anyFaceup("Umi")) {
+      if (!umiActive()) {
         faceups("Tornado Wall").forEach((x) => { if (!x.st.leaving) sendSpellToGY(x.owner, x.index); });
       }
+      [state.player, state.ai].forEach((p) => {
+        for (let i = ZONES - 1; i >= 0; i--) {
+          const m = p.monsters[i];
+          if (!m || !m.faceup || m.name !== "Thunder Nyan Nyan") continue;
+          if (p.monsters.some((o) => o && o.faceup && o.uid !== m.uid && (o.ref.attribute || "") !== "LIGHT")) {
+            log("Thunder Nyan Nyan is destroyed.");
+            destroyMonster(p, i);
+          }
+        }
+      });
+      [state.player, state.ai].forEach((p) => {
+        for (let i = ZONES - 1; i >= 0; i--) {
+          const m = p.monsters[i];
+          if (!m || m.name !== "Gradius' Option" || !m.optionOf) continue;
+          const host = monsterByUid(m.optionOf);
+          if (!host || host.name !== "Gradius") {
+            log("Gradius' Option is destroyed.");
+            destroyMonster(p, i);
+          }
+        }
+      });
       faceups("Mask of Dispel").forEach((x) => {
         const alive = [state.player, state.ai].some((p) => p.spells.some((st) => st && st.uid === x.st.curseUid && st.faceup));
         if (x.st.curseUid && !alive && !x.st.leaving) sendSpellToGY(x.owner, x.index);
@@ -6997,7 +7098,7 @@
     if (name === "Skull Lair") { staySpell(owner, index); return true; }
     if (name === "Type Zero Magic Crusher") { staySpell(owner, index); return true; }
     if (name === "Tornado Wall") {
-      if (!anyFaceup("Umi")) {
+      if (!umiActive()) {
         if (owner === state.player) toast("Tornado Wall needs Umi.");
         return false;
       }
@@ -7021,6 +7122,10 @@
     if (name === "Deal of Phantom") return debuffMonster(owner, index, "phantom");
     if (name === "Collected Power") return collectedPower(owner, index);
     if (name === "Earthshaker") return earthshaker(owner, index);
+    if (name === "Disappear") return disappearTrap(owner, index);
+    if (name === "Ready for Intercepting") return readyIntercept(owner, index);
+    if (name === "Burst Breath") return burstBreath(owner, index);
+    if (name === "Fiend Comedian") return fiendComedian(owner, index);
     if (kind === "continuous") { staySpell(owner, index); return true; }
     if (owner === state.player) toast(name + " cannot be activated that way.");
     return false;
@@ -7056,7 +7161,7 @@
   }
 
   async function callHaunted(owner, index) {
-    const pool = owner.gy.filter((c) => c.ref && c.ref.isMonster && !isGodName(c.name));
+    const pool = owner.gy.filter((c) => c.ref && c.ref.isMonster && !isGodName(c.name) && !noReviveFromGY(c));
     if (!pool.length) {
       if (owner === state.player) toast("No monster in your Graveyard.");
       return false;
@@ -7441,6 +7546,7 @@
     m = summoner.monsters[slot];
     if (!m) return;
     if ((kind === "normal" || kind === "flip") && m.faceup) tryTrapHole(summoner, slot, kind);
+    if (kind !== "set") tryBottomless(summoner, slot);
     m = summoner.monsters[slot];
     if (!m) return;
     const foe = oppOf(summoner);
@@ -8196,6 +8302,12 @@
       await trapMasterFlip(owner);
     } else if (m.name === "The Stern Mystic") {
       sternPeek(owner);
+    } else if (m.name === "Fiber Jar") {
+      log("Fiber Jar flips. That effect is not in this game yet.");
+    } else if (m.name === "Otohime") {
+      await otohimeShift(owner);
+    } else if (m.name === "Ryu-Kishin Clown") {
+      await clownShift(owner);
     } else if (m.name === "Hane-Hane") {
       const rows = [];
       [owner, foe].forEach((p) => p.monsters.forEach((tm, i) => { if (tm && tm.uid !== m.uid && !isGod(tm) && !lordBars(tm)) rows.push({ p: p, i: i, atk: tm.ref.atk || 0 }); }));
@@ -8490,6 +8602,14 @@
     });
     log(whoName(owner) + " activates " + placed.name + ".");
     if (placed.name === "Fusion Gate") log("Fusion Materials can be banished instead of using Polymerization.");
+    if (placed.name === "Array of Revealing Light") {
+      let sealed = "Warrior";
+      const best = oppOf(owner).monsters.filter((m) => m && m.faceup).sort((a, b) => getStats(b).atk - getStats(a).atk)[0];
+      if (best && best.ref && best.ref.race) sealed = best.ref.race;
+      placed.sealed = sealed;
+      log("Array of Revealing Light seals " + sealed + " monsters the turn they are summoned.");
+    }
+    if (placed.name === "Convulsion of Nature") log("In this game, the Decks stay face-down.");
     return true;
   }
 
@@ -8558,9 +8678,15 @@
       else if (st.name === "Royal Command") use = state.player.monsters.some((m) => m && !m.faceup);
       else if (st.name === "Light of Intervention") use = true;
       else if (st.name === "Messenger of Peace") use = false;
-      else if (st.name === "Tornado Wall") use = anyFaceup("Umi");
+      else if (st.name === "Tornado Wall") use = umiActive();
       else if (st.name === "Backup Soldier") use = ai.gy.filter((c) => c.ref && c.ref.isMonster).length >= 5;
       else if (st.name === "Just Desserts") use = occupied(state.player.monsters).length >= 2;
+      else if (st.name === "Disappear") use = state.player.gy.some((c) => c && c.ref && c.ref.isMonster);
+      else if (st.name === "Ready for Intercepting") use = state.player.monsters.some((m) => m && m.faceup && (m.ref.race === "Warrior" || m.ref.race === "Spellcaster"));
+      else if (st.name === "Burst Breath") use = ai.monsters.some((m) => m && m.faceup && m.ref.race === "Dragon") && occupied(state.player.monsters).length > 0;
+      else if (st.name === "Fiend Comedian") use = state.player.gy.length >= 3;
+      else if (st.name === "Dragon's Rage") use = ai.monsters.some((m) => m && m.faceup && m.ref.race === "Dragon");
+      else if (st.name === "Bad Reaction to Simochi") use = false;
       else if (st.name === "Reinforcements") use = ai.monsters.some((m) => m && m.faceup);
       else if (st.name === "Castle Walls") use = ai.monsters.some((m) => m && m.faceup && m.position === "def");
       else if (st.name === "Reverse Trap") use = state.player.spells.some((c) => c && c.faceup && c.equipTo && (c.equipAtk || 0) > 0);
@@ -8753,7 +8879,7 @@
 
   function placeMonster(p, handIdx, pos, faceup, tributeIdxs, paidOutside) {
     const card = p.hand[handIdx];
-    if (!card || !card.ref.isMonster || card.ref.isFusion || !canNormalSummon(card)) return null;
+    if (!card || !card.ref.isMonster || card.ref.isFusion || !canNormalSummon(card, p)) return null;
     if (!faceup && anyFaceup("Light of Intervention")) {
       faceup = true;
       pos = "def";
@@ -8776,6 +8902,7 @@
     p.monsters[slot] = monFrom(card, {
       position: pos, faceup: !!faceup, summonWay: faceup ? "normal" : "set", arrived: state.turnCount,
     });
+    if (faceup && isSpiritCard(card)) p.monsters[slot].spiritDue = state.turnCount;
     if (!faceup) p.monsters[slot].setTurn = state.turnCount;
     p.normalSummoned = true;
     p.summonedThisTurn.add(card.uid);
@@ -8795,6 +8922,10 @@
     const slot = firstEmpty(owner.monsters);
     if (goatLocked(owner)) return -1;
     if (!card || slot < 0) return -1;
+    if (isSpiritCard(card) || noReviveFromGY(card)) {
+      if (owner === state.player) toast(card.name + " cannot be Special Summoned that way.");
+      return -1;
+    }
     owner.hand.splice(handIdx, 1);
     owner.monsters[slot] = monFrom(card, { summonWay: "special", arrived: state.turnCount, faceup: true, position: "atk" });
     owner.summonedThisTurn.add(card.uid);
@@ -9063,6 +9194,7 @@
     else if (card.tempControl === "ai") home = state.ai;
     home.hand.push(strip(card));
     log(card.name + " returns to the hand.");
+    faceups("Spring of Rebirth").forEach((x) => heal(x.owner, 500, "Spring of Rebirth"));
     return true;
   }
 
@@ -9328,6 +9460,832 @@
     const text = names.length ? names.join(", ") : "nothing";
     log(title + ": " + text + ".");
     toast(title + ": " + text);
+  }
+
+
+  function isSpiritCard(card) {
+    const type = ((card && (card.ref || card).type) || "");
+    return /Spirit Monster/i.test(type);
+  }
+
+  function noReviveFromGY(card) {
+    if (!card) return false;
+    return card.name === "Dark Ruler Ha Des" || card.name === "Tyrant Dragon" || isSpiritCard(card);
+  }
+
+  function banishCard(owner, card) {
+    if (!owner || !card) return;
+    if (!owner.banished) owner.banished = [];
+    owner.banished.push({ card: strip(card), due: 9999, foe: "" });
+  }
+
+  function tryBottomless(summoner, slot) {
+    if (!state || state.winner || !summoner) return false;
+    const m = summoner.monsters[slot];
+    if (!m || !m.faceup || isGod(m) || (m.ref.atk || 0) < 1500) return false;
+    const foe = oppOf(summoner);
+    const i = findSetTrap(foe, "Bottomless Trap Hole");
+    if (i < 0) return false;
+    popSpell(foe, i);
+    log(whoName(foe) + " activates Bottomless Trap Hole!");
+    const gone = summoner.monsters[slot];
+    if (!gone) return false;
+    detachEquips(gone);
+    summoner.monsters[slot] = null;
+    const home = gyHome(summoner, gone);
+    banishCard(home, gone);
+    log(gone.name + " is banished.");
+    return true;
+  }
+
+  function tryDropOff(drawer) {
+    if (!state || state.winner || !drawer || !drawer.hand.length) return;
+    const foe = oppOf(drawer);
+    const i = findSetTrap(foe, "Drop Off");
+    if (i < 0) return;
+    popSpell(foe, i);
+    const card = drawer.hand.pop();
+    drawer.gy.push(strip(card));
+    log(whoName(foe) + " activates Drop Off. " + card.name + " is discarded.");
+  }
+
+  function maybeFreed(owner) {
+    if (!state || state.winner || !owner) return false;
+    const live = owner.monsters.some((m) => m && m.faceup && m.name === "Freed the Matchless General");
+    if (!live) return false;
+    const targets = deckMonsterChoices(owner, (c) => c.ref.race === "Warrior" && (c.ref.level || 0) <= 4 && !c.ref.isFusion);
+    if (!targets.length) return false;
+    const pick = aiPickMonster(targets, "atk");
+    const card = takeDeckCard(owner, pick);
+    if (!card) return false;
+    owner.hand.push(card);
+    shuffle(owner.deck);
+    log("Freed the Matchless General adds " + card.name + " instead of drawing.");
+    return true;
+  }
+
+  function captainShields(defOwner, defIdx) {
+    const target = defOwner && defOwner.monsters[defIdx];
+    if (!target || !target.faceup || effectiveRace(target) !== "Warrior") return false;
+    return defOwner.monsters.some((m) => m && m.faceup && m.name === "Marauding Captain" && m.uid !== target.uid);
+  }
+
+  async function captainRecruit(owner) {
+    if (!state || state.winner || openMonsterZones(owner) < 1) return;
+    const choices = owner.hand.filter((c) => c.ref && c.ref.isMonster && !c.ref.isFusion && (c.ref.level || 0) <= 4 && !isSpiritCard(c) && c.name !== "Gradius' Option" && c.name !== "Cave Dragon");
+    if (!choices.length) return;
+    let pick = choices.slice().sort((a, b) => (b.ref.atk || 0) - (a.ref.atk || 0))[0];
+    if (owner === state.player) {
+      const labels = choices.map((c) => c.name + " (" + (c.ref.atk || 0) + ")").concat(["Don't summon"]);
+      const n = await choose("Marauding Captain — Special Summon", labels);
+      if (!state || state.winner || n < 0 || n >= choices.length) return;
+      pick = choices[n];
+    }
+    const hi = owner.hand.findIndex((c) => c.uid === pick.uid);
+    if (hi < 0) return;
+    const card = owner.hand.splice(hi, 1)[0];
+    const slot = summonMonsterFrom(owner, card, true, (card.ref.def || 0) > (card.ref.atk || 0) ? "def" : "atk");
+    if (slot < 0) owner.hand.push(card);
+    else log("Marauding Captain Special Summons " + card.name + ".");
+  }
+
+  function otohimeShift(owner) {
+    const foe = oppOf(owner);
+    const rows = [];
+    foe.monsters.forEach((m, i) => { if (m && m.faceup && !isGod(m)) rows.push({ i: i, m: m }); });
+    if (!rows.length) {
+      log("Otohime has no monster to turn.");
+      return;
+    }
+    const pick = rows.slice().sort((a, b) => getStats(b.m).atk - getStats(a.m).atk)[0];
+    const m = foe.monsters[pick.i];
+    if (!m) return;
+    m.position = m.position === "atk" ? "def" : "atk";
+    log("Otohime changes " + m.name + " to " + (m.position === "atk" ? "Attack" : "Defense") + " Position.");
+  }
+
+  function clownShift(owner) {
+    const rows = [];
+    [owner, oppOf(owner)].forEach((p) => {
+      p.monsters.forEach((m, i) => {
+        if (m && m.faceup && !isGod(m) && m.name !== "Ryu-Kishin Clown") rows.push({ p: p, i: i, m: m });
+      });
+    });
+    const foes = rows.filter((r) => r.p !== owner && r.m.position === "atk");
+    const pool = foes.length ? foes : rows;
+    if (!pool.length) return;
+    const pick = pool.slice().sort((a, b) => getStats(b.m).atk - getStats(a.m).atk)[0];
+    const m = pick.p.monsters[pick.i];
+    if (!m || m.uid !== pick.m.uid) return;
+    m.position = m.position === "atk" ? "def" : "atk";
+    log("Ryu-Kishin Clown changes " + m.name + " to " + (m.position === "atk" ? "Attack" : "Defense") + " Position.");
+  }
+
+  async function afterLodSummon(owner, slot) {
+    const m = owner && owner.monsters[slot];
+    if (!m || !m.faceup || !state || state.winner) return;
+    if (m.name === "Marauding Captain" && m.summonWay === "normal") await captainRecruit(owner);
+    if (!state || state.winner) return;
+    const live = owner.monsters[slot];
+    if (live && live.faceup && live.name === "Otohime") await otohimeShift(owner);
+    const clown = owner.monsters[slot];
+    if (clown && clown.faceup && clown.name === "Ryu-Kishin Clown") await clownShift(owner);
+  }
+
+  function sweepSpirits() {
+    if (!state || anyFaceup("Spiritual Energy Settle Machine")) return;
+    [state.player, state.ai].forEach((p) => {
+      for (let i = ZONES - 1; i >= 0; i--) {
+        const m = p.monsters[i];
+        if (!m || !m.faceup || !isSpiritCard(m) || m.spiritDue !== state.turnCount) continue;
+        returnToHand(p, i);
+      }
+    });
+  }
+
+  function sweepBehemoth() {
+    if (!state) return;
+    [state.player, state.ai].forEach((p) => {
+      if (p.behemothUsed) return;
+      const i = (p.gy || []).findIndex((c) => c && c.name === "Twin-Headed Behemoth" && c.behemothTurn === state.turnCount);
+      if (i < 0 || firstEmpty(p.monsters) < 0) return;
+      const card = p.gy.splice(i, 1)[0];
+      const slot = firstEmpty(p.monsters);
+      p.behemothUsed = true;
+      p.monsters[slot] = monFrom(card, {
+        position: "def", faceup: true, summonWay: "special", arrived: state.turnCount, behemothSmall: true,
+      });
+      log("Twin-Headed Behemoth returns in Defense Position with 1000 ATK and DEF.");
+      onSummonWindow(p, slot, "special");
+    });
+  }
+
+  function sweepSpiritMachine(ending) {
+    if (!state || !ending) return;
+    const rows = faceups("Spiritual Energy Settle Machine").filter((x) => x.owner === ending);
+    rows.forEach((x) => {
+      if (!state || state.winner || x.st.leaving) return;
+      if (ending.hand.length) {
+        const card = ending.hand.pop();
+        ending.gy.push(strip(card));
+        log(whoName(ending) + " discards " + card.name + " for Spiritual Energy Settle Machine.");
+      } else {
+        log("Spiritual Energy Settle Machine is destroyed.");
+        sendSpellToGY(x.owner, x.index);
+      }
+    });
+  }
+
+  function markHaDes(killer, victimOwner, victimIdx) {
+    if (!killer || !killer.faceup || effectiveRace(killer) !== "Fiend") return;
+    const boss = controllerOf(killer);
+    if (!boss || !boss.monsters.some((m) => m && m.faceup && m.name === "Dark Ruler Ha Des")) return;
+    const v = victimOwner.monsters[victimIdx];
+    if (v) v.haDesSilent = true;
+  }
+
+  function dragonPierces(monster, owner) {
+    if (!monster) return false;
+    if (monster.name === "Spear Dragon" || monster.name === "Airknight Parshath") return true;
+    return effectiveRace(monster) === "Dragon" && faceups("Dragon's Rage").some((x) => x.owner === owner);
+  }
+
+  function noteLodDamage(atkOwner, atkM, defender, before) {
+    if (!state || state.winner || !atkM || !defender || defender.lp >= before) return;
+    if (atkM.name === "Airknight Parshath") {
+      drawCards(atkOwner, 1);
+      log("Airknight Parshath draws a card.");
+    }
+    if (atkM.name === "Hino-Kagu-Tsuchi") {
+      const n = discardAll(defender);
+      if (!n) log("Hino-Kagu-Tsuchi finds an empty hand.");
+    }
+    if (atkM.name === "Yamata Dragon") {
+      const need = 5 - atkOwner.hand.length;
+      if (need > 0) {
+        drawCards(atkOwner, need);
+        log("Yamata Dragon draws until the hand has 5 cards.");
+      }
+    }
+  }
+
+  async function lodBattleBoosts(atkOwner, atkM, defOwner, defM) {
+    const rows = [];
+    if (atkM && atkM.name === "Injection Fairy Lily") rows.push({ owner: atkOwner, m: atkM, other: defM });
+    if (defM && defM.faceup && defM.name === "Injection Fairy Lily") rows.push({ owner: defOwner, m: defM, other: atkM });
+    for (let n = 0; n < rows.length; n++) {
+      const row = rows[n];
+      if (!row.m || row.owner.lp < 2000) continue;
+      let pay = false;
+      if (row.owner !== state.player) {
+        const mine = (row.m.ref.atk || 0) + 3000;
+        const other = row.other;
+        const theirs = !other ? 0 : (other.position === "def" && row.m === atkM ? (other.ref.def || 0) : (other.ref.atk || 0));
+        pay = mine >= theirs || row.owner.lp - 2000 >= 1000;
+      } else {
+        const pick = await choose("Injection Fairy Lily — pay 2000 Life Points to gain 3000 ATK?", ["Pay 2000", "Don't pay"]);
+        pay = pick === 0;
+      }
+      if (!pay || !state || state.winner || row.owner.lp < 2000) continue;
+      row.owner.lp -= 2000;
+      row.m.lilyBoost = true;
+      log(whoName(row.owner) + " pays 2000 LP. Injection Fairy Lily gains 3000 ATK.");
+    }
+    if (atkM && atkM.name === "Spirit Ryu") {
+      const dragons = atkOwner.hand.filter((c) => c.ref && c.ref.isMonster && c.ref.race === "Dragon");
+      if (dragons.length) {
+        let use = atkOwner !== state.player;
+        let pick = dragons.slice().sort((a, b) => (a.ref.atk || 0) - (b.ref.atk || 0))[0];
+        if (atkOwner === state.player) {
+          const labels = dragons.map((c) => c.name).concat(["Don't discard"]);
+          const n = await choose("Spirit Ryu — discard a Dragon for 1000 ATK", labels);
+          use = n >= 0 && n < dragons.length;
+          if (use) pick = dragons[n];
+        }
+        if (use && state && !state.winner) {
+          const hi = atkOwner.hand.findIndex((c) => c.uid === pick.uid);
+          if (hi >= 0) {
+            const card = atkOwner.hand.splice(hi, 1)[0];
+            atkOwner.gy.push(strip(card));
+            atkM.ryuBoost = true;
+            log("Spirit Ryu discards " + card.name + " and gains 1000 ATK and DEF.");
+          }
+        }
+      }
+    }
+    if (defM && atkM) {
+      const barkOwner = [atkOwner, defOwner].find((p) => p && p.monsters.some((m) => m && m.faceup && effectiveRace(m) === "Fiend" && (m.uid === atkM.uid || m.uid === defM.uid)) && findSetTrap(p, "Bark of Dark Ruler") >= 0);
+      if (barkOwner && barkOwner.lp >= 1000) {
+        const foeMon = barkOwner === atkOwner ? defM : atkM;
+        let use = barkOwner !== state.player;
+        if (barkOwner === state.player) {
+          const pick = await choose("Bark of Dark Ruler — pay 1000 LP to drop their ATK by 1000?", ["Pay 1000", "Leave it Set"]);
+          use = pick === 0;
+        }
+        const i = findSetTrap(barkOwner, "Bark of Dark Ruler");
+        if (use && i >= 0 && foeMon && state && !state.winner) {
+          popSpell(barkOwner, i);
+          barkOwner.lp -= 1000;
+          foeMon.weakAtk = (foeMon.weakAtk || 0) + 1000;
+          log(foeMon.name + " loses 1000 ATK from Bark of Dark Ruler.");
+          checkLP();
+        }
+      }
+    }
+  }
+
+  function finishSwing(atkOwner, atkIdx, defOwner, victimUid) {
+    const swung = atkOwner.monsters[atkIdx];
+    if (!swung) return;
+    atkOwner.attackedThisTurn.add(swung.uid);
+    if (swung.name === "Asura Priest") {
+      if (!swung.asuraHit) swung.asuraHit = {};
+      if (victimUid) swung.asuraHit[victimUid] = true;
+      const more = defOwner && defOwner.monsters.some((m) => m && !swung.asuraHit[m.uid]);
+      if (more) atkOwner.attackedThisTurn.delete(swung.uid);
+    }
+    if (swung.name === "Gray Wing" && swung.grayTwice === state.turnCount && (swung.grayHits || 0) < 1) {
+      swung.grayHits = (swung.grayHits || 0) + 1;
+      atkOwner.attackedThisTurn.delete(swung.uid);
+    }
+    if (swung.name === "Tyrant Dragon" && (swung.tyrantHits || 0) < 1 && defOwner && defOwner.monsters.some((m) => m)) {
+      swung.tyrantHits = 1;
+      atkOwner.attackedThisTurn.delete(swung.uid);
+      log("Tyrant Dragon can attack again.");
+    }
+    if (swung.name === "Spear Dragon" && swung.position === "atk") {
+      swung.position = "def";
+      log("Spear Dragon switches to Defense Position.");
+    }
+  }
+
+  async function summonOneFromDeck(owner, source, name) {
+    const idx = (owner.deck || []).findIndex((c) => c && c.name === name);
+    if (idx < 0 || firstEmpty(owner.monsters) < 0) {
+      log(source + " cannot summon another " + name + ".");
+      return false;
+    }
+    const card = owner.deck.splice(idx, 1)[0];
+    const slot = summonMonsterFrom(owner, card, true, "atk");
+    if (slot < 0) { owner.deck.push(card); return false; }
+    log(source + " Special Summons " + name + ".");
+    return true;
+  }
+
+  async function exileForce(owner, idx) {
+    const m = owner.monsters[idx];
+    if (!m || m.name !== "Exiled Force" || !state || state.winner) return false;
+    if (tributesBlocked()) {
+      if (owner === state.player) toast("Mask of Restrict stops Tributes.");
+      return false;
+    }
+    const rows = [];
+    [state.player, state.ai].forEach((p) => {
+      p.monsters.forEach((tm, i) => {
+        if (tm && !isGod(tm) && !(p === owner && i === idx)) rows.push({ p: p, i: i, m: tm });
+      });
+    });
+    if (!rows.length) {
+      if (owner === state.player) toast("No monster to destroy.");
+      return false;
+    }
+    let pick = rows.slice().sort((a, b) => (b.m.faceup ? getStats(b.m).atk : (b.m.ref.atk || 0)) - (a.m.faceup ? getStats(a.m).atk : (a.m.ref.atk || 0)))[0];
+    if (owner === state.player && rows.length > 1) {
+      const n = await choose("Exiled Force — destroy a monster", rows.map((r) => (r.p === owner ? "Your " : "Opponent's ") + r.m.name));
+      if (!state || state.winner || n < 0 || n >= rows.length) return false;
+      pick = rows[n];
+    }
+    log("Exiled Force is Tributed.");
+    sendMonsterToGY(owner, idx);
+    const live = pick.p.monsters.findIndex((tm) => tm && tm.uid === pick.m.uid);
+    if (live >= 0) destroyMonster(pick.p, live);
+    return true;
+  }
+
+  function woodlandSprite(owner, idx) {
+    const m = owner.monsters[idx];
+    if (!m || m.name !== "Woodland Sprite") return false;
+    const equips = equipsOf(m);
+    if (!equips.length) {
+      if (owner === state.player) toast("Woodland Sprite needs an Equip Card.");
+      return false;
+    }
+    const eq = equips[0];
+    [state.player, state.ai].forEach((p) => {
+      const zi = p.spells.findIndex((st) => st && st.uid === eq.uid);
+      if (zi >= 0) sendSpellToGY(p, zi);
+    });
+    hurt(oppOf(owner), 500, "Woodland Sprite");
+    return true;
+  }
+
+  async function grayWing(owner, idx) {
+    const m = owner.monsters[idx];
+    if (!m || m.name !== "Gray Wing" || !owner.hand.length || state.phase !== "main1") return false;
+    if (owner === state.player && owner.hand.length > 1) {
+      const n = await choose("Gray Wing — discard 1 card", owner.hand.map((c) => c.name));
+      if (!state || state.winner || n < 0 || n >= owner.hand.length) return false;
+      const card = owner.hand.splice(n, 1)[0];
+      owner.gy.push(strip(card));
+      log("You discard " + card.name + ".");
+    } else discardWorst(owner, 1);
+    if (owner.monsters[idx] && owner.monsters[idx].uid === m.uid) {
+      m.grayTwice = state.turnCount;
+      m.grayHits = 0;
+      log("Gray Wing can attack twice this turn.");
+    }
+    return true;
+  }
+
+  async function wingedMinion(owner, idx) {
+    const m = owner.monsters[idx];
+    if (!m || m.name !== "Winged Minion") return false;
+    const rows = [];
+    [state.player, state.ai].forEach((p) => {
+      p.monsters.forEach((tm, i) => {
+        if (tm && tm.faceup && effectiveRace(tm) === "Fiend" && tm.uid !== m.uid) rows.push({ p: p, i: i, m: tm });
+      });
+    });
+    if (!rows.length) {
+      if (owner === state.player) toast("No other face-up Fiend.");
+      return false;
+    }
+    let pick = rows.slice().sort((a, b) => getStats(b.m).atk - getStats(a.m).atk)[0];
+    if (owner === state.player && rows.length > 1) {
+      const n = await choose("Winged Minion — boost a Fiend", rows.map((r) => r.m.name));
+      if (!state || state.winner || n < 0 || n >= rows.length) return false;
+      pick = rows[n];
+    }
+    if (tributesBlocked()) {
+      if (owner === state.player) toast("Mask of Restrict stops Tributes.");
+      return false;
+    }
+    log("Winged Minion is Tributed.");
+    sendMonsterToGY(owner, idx);
+    const live = pick.p.monsters[pick.i];
+    if (live && live.uid === pick.m.uid) {
+      live.minionBoost = true;
+      log(live.name + " gains 700 ATK and DEF.");
+    }
+    return true;
+  }
+
+  async function throwstone(owner, idx) {
+    const host = owner.monsters[idx];
+    if (!host || host.name !== "Throwstone Unit") return false;
+    const atk = getStats(host).atk;
+    const warriors = [];
+    owner.monsters.forEach((m, i) => {
+      if (m && effectiveRace(m) === "Warrior") warriors.push(i);
+    });
+    if (!warriors.length) {
+      if (owner === state.player) toast("Tribute a Warrior.");
+      return false;
+    }
+    let trib = warriors.includes(idx) ? idx : warriors[0];
+    if (owner === state.player && warriors.length > 1) {
+      const n = await choose("Throwstone Unit — tribute a Warrior", warriors.map((i) => owner.monsters[i].name));
+      if (!state || state.winner || n < 0 || n >= warriors.length) return false;
+      trib = warriors[n];
+    }
+    const rows = [];
+    [state.player, state.ai].forEach((p) => {
+      p.monsters.forEach((m, i) => {
+        if (!m || !m.faceup || isGod(m)) return;
+        if (p === owner && i === trib) return;
+        if (getStats(m).def <= atk) rows.push({ p: p, i: i, m: m });
+      });
+    });
+    if (!rows.length) {
+      if (owner === state.player) toast("No face-up monster with DEF that low.");
+      return false;
+    }
+    let pick = rows.slice().sort((a, b) => getStats(b.m).atk - getStats(a.m).atk)[0];
+    if (owner === state.player && rows.length > 1) {
+      const n = await choose("Throwstone Unit — destroy a monster", rows.map((r) => r.m.name));
+      if (!state || state.winner || n < 0 || n >= rows.length) return false;
+      pick = rows[n];
+    }
+    if (tributesBlocked()) {
+      if (owner === state.player) toast("Mask of Restrict stops Tributes.");
+      return false;
+    }
+    log("Throwstone Unit tributes " + owner.monsters[trib].name + ".");
+    sendMonsterToGY(owner, trib);
+    const live = pick.p.monsters.findIndex((m) => m && m.uid === pick.m.uid);
+    if (live >= 0) destroyMonster(pick.p, live);
+    return true;
+  }
+
+  function summonOption(owner, handIdx) {
+    const card = owner.hand[handIdx];
+    if (!card || card.name !== "Gradius' Option") return false;
+    const host = owner.monsters.find((m) => m && m.faceup && m.name === "Gradius");
+    if (!host) {
+      if (owner === state.player) toast("You need a face-up Gradius.");
+      return false;
+    }
+    if (goatLocked(owner) || firstEmpty(owner.monsters) < 0) return false;
+    owner.hand.splice(handIdx, 1);
+    const slot = firstEmpty(owner.monsters);
+    owner.monsters[slot] = monFrom(card, {
+      summonWay: "special", arrived: state.turnCount, faceup: true, position: "atk", optionOf: host.uid,
+    });
+    owner.summonedThisTurn.add(card.uid);
+    log(whoName(owner) + " Special Summons Gradius' Option.");
+    onSummonWindow(owner, slot, "special");
+    return true;
+  }
+
+  function backrowRows(pred) {
+    const rows = [];
+    [state.player, state.ai].forEach((p) => {
+      p.spells.forEach((st, i) => {
+        if (st && (!pred || pred(st, p))) rows.push({ p: p, i: i, st: st });
+      });
+    });
+    return rows;
+  }
+
+  async function pickListed(owner, title, rows) {
+    if (!rows.length) return -1;
+    if (owner !== state.player || rows.length === 1) return 0;
+    const n = await choose(title, rows.map((r) => r.label));
+    if (!state || state.winner || n < 0 || n >= rows.length) return -1;
+    return n;
+  }
+
+  function controlsDragon(owner) {
+    return owner.monsters.some((m) => m && m.faceup && effectiveRace(m) === "Dragon");
+  }
+
+  async function resolveLod(owner, card) {
+    const foe = oppOf(owner);
+    const name = card.name;
+    if (name === "Reinforcement of the Army") {
+      await searchFromDeck(owner, name, (c) => c.ref.race === "Warrior" && (c.ref.level || 0) <= 4 && !c.ref.isFusion, "atk");
+    } else if (name === "The Warrior Returning Alive") {
+      const pool = owner.gy.filter((c) => c.ref && c.ref.isMonster && c.ref.race === "Warrior");
+      if (!pool.length) log(name + " has no Warrior in the Graveyard.");
+      else {
+        let pick = pool.slice().sort((a, b) => (b.ref.atk || 0) - (a.ref.atk || 0))[0];
+        if (owner === state.player && pool.length > 1) {
+          const n = await choose(name, pool.map((c) => c.name));
+          if (state && !state.winner && n >= 0 && n < pool.length) pick = pool[n];
+        }
+        const gi = owner.gy.findIndex((c) => c.uid === pick.uid);
+        if (gi >= 0) {
+          owner.hand.push(owner.gy.splice(gi, 1)[0]);
+          log(name + " adds " + pick.name + " to the hand.");
+        }
+      }
+    } else if (name === "Creature Swap") {
+      const mine = [];
+      const theirs = [];
+      owner.monsters.forEach((m, i) => { if (m) mine.push(i); });
+      foe.monsters.forEach((m, i) => { if (m) theirs.push(i); });
+      if (!mine.length || !theirs.length) log("Creature Swap needs a monster on each side.");
+      else {
+        let my = mine.slice().sort((a, b) => (owner.monsters[a].ref.atk || 0) - (owner.monsters[b].ref.atk || 0))[0];
+        let th = theirs.slice().sort((a, b) => (foe.monsters[b].ref.atk || 0) - (foe.monsters[a].ref.atk || 0))[0];
+        if (owner === state.player && (mine.length > 1 || theirs.length > 1)) {
+          if (mine.length > 1) {
+            const n = await choose("Creature Swap — your monster", mine.map((i) => owner.monsters[i].name));
+            if (state && !state.winner && n >= 0 && n < mine.length) my = mine[n];
+          }
+          if (theirs.length > 1 && state && !state.winner) {
+            const n = await choose("Creature Swap — their monster", theirs.map((i) => foe.monsters[i].faceup ? foe.monsters[i].name : "Face-down monster"));
+            if (n >= 0 && n < theirs.length) th = theirs[n];
+          }
+        }
+        if (state && owner.monsters[my] && foe.monsters[th]) {
+          const a = owner.monsters[my];
+          const b = foe.monsters[th];
+          stampHome(owner, a);
+          stampHome(foe, b);
+          a.tempControl = null;
+          b.tempControl = null;
+          a.swapLock = state.turnCount;
+          b.swapLock = state.turnCount;
+          transferFlags(owner, foe, a.uid);
+          transferFlags(foe, owner, b.uid);
+          owner.monsters[my] = b;
+          foe.monsters[th] = a;
+          log(a.name + " and " + b.name + " switch control.");
+        }
+      }
+    } else if (name === "Dragon's Gunfire") {
+      if (!controlsDragon(owner)) log("Dragon's Gunfire needs a Dragon.");
+      else {
+        const rows = [];
+        [state.player, state.ai].forEach((p) => {
+          p.monsters.forEach((m, i) => {
+            if (m && !isGod(m) && (m.faceup ? getStats(m).def : (m.ref.def || 0)) <= 800) rows.push({ p: p, i: i, m: m });
+          });
+        });
+        let burn = !rows.length;
+        if (owner !== state.player) burn = !rows.length || (foe.lp <= 800);
+        else {
+          const labels = ["Inflict 800 damage"].concat(rows.map((r) => "Destroy " + r.m.name));
+          const n = await choose("Dragon's Gunfire", labels);
+          if (!state || state.winner || n < 0) return;
+          burn = n === 0;
+          if (!burn) {
+            const hit = rows[n - 1];
+            if (hit && hit.p.monsters[hit.i] && hit.p.monsters[hit.i].uid === hit.m.uid) destroyMonster(hit.p, hit.i);
+          }
+        }
+        if (burn) hurt(foe, 800, name);
+        else if (owner !== state.player && rows.length) {
+          const hit = rows.slice().sort((a, b) => (b.m.ref.atk || 0) - (a.m.ref.atk || 0))[0];
+          if (hit.p.monsters[hit.i]) destroyMonster(hit.p, hit.i);
+        }
+      }
+    } else if (name === "Stamping Destruction") {
+      if (!controlsDragon(owner)) log("Stamping Destruction needs a Dragon.");
+      else {
+        const rows = backrowRows();
+        if (!rows.length) log("Stamping Destruction has no Spell or Trap.");
+        else {
+          let pick = rows.find((r) => r.p !== owner) || rows[0];
+          if (owner === state.player && rows.length > 1) {
+            const n = await choose("Stamping Destruction", rows.map((r) => (r.st.faceup ? r.st.name : "Set card")));
+            if (!state || state.winner || n < 0 || n >= rows.length) return;
+            pick = rows[n];
+          }
+          const who = pick.p;
+          const live = who.spells[pick.i];
+          if (live) {
+            destroyOneBackrow(who, pick.i, who !== owner);
+            hurt(who, 500, name);
+          }
+        }
+      }
+    } else if (name === "A Wingbeat of Giant Dragon") {
+      const dragons = [];
+      owner.monsters.forEach((m, i) => {
+        if (m && m.faceup && effectiveRace(m) === "Dragon" && (m.ref.level || 0) >= 5) dragons.push(i);
+      });
+      if (!dragons.length) log("Wingbeat needs a Level 5 or higher Dragon.");
+      else {
+        let idx = dragons.slice().sort((a, b) => (owner.monsters[a].ref.atk || 0) - (owner.monsters[b].ref.atk || 0))[0];
+        if (owner === state.player && dragons.length > 1) {
+          const n = await choose("A Wingbeat of Giant Dragon — return a Dragon", dragons.map((i) => owner.monsters[i].name));
+          if (!state || state.winner || n < 0 || n >= dragons.length) return;
+          idx = dragons[n];
+        }
+        if (owner.monsters[idx]) {
+          log("A Wingbeat of Giant Dragon returns " + owner.monsters[idx].name + ".");
+          returnToHand(owner, idx);
+          destroySpells(state.player);
+          destroySpells(state.ai);
+        }
+      }
+    } else if (name === "Emergency Provisions") {
+      const rows = [];
+      owner.spells.forEach((st, i) => { if (st) rows.push(i); });
+      if (!rows.length) log("Emergency Provisions has no Spell or Trap to send.");
+      else {
+        let n = 0;
+        rows.sort((a, b) => b - a).forEach((i) => {
+          if (owner.spells[i]) { sendSpellToGY(owner, i); n++; }
+        });
+        if (n) heal(owner, 1000 * n, name);
+      }
+    }
+  }
+
+  async function activateLod(owner, uid) {
+    if (!state || state.winner) return false;
+    if (owner === state.player && !playerMain()) return false;
+    const fromHand = owner.hand.some((c) => c.uid === uid);
+    const known = owner.hand.find((c) => c.uid === uid) || owner.spells.find((c) => c && c.uid === uid);
+    if (!known || !LOD_SPELLS.has(known.name)) return false;
+    if (prohibited(known.name)) {
+      if (owner === state.player) toast("Prohibition stops " + known.name + ".");
+      return false;
+    }
+    if (!fromHand) {
+      const st = owner.spells.find((c) => c && c.uid === uid);
+      if (st && !st.faceup && st.setTurn === state.turnCount) {
+        if (owner === state.player) toast("You cannot activate a card the turn it was Set.");
+        return false;
+      }
+    }
+    if (!payChain(owner, fromHand)) return false;
+    const card = takePolyOrSpell(owner, uid);
+    if (!card) return false;
+    log(whoName(owner) + " activates " + card.name + "!");
+    if (spellNegated(owner, card)) {
+      owner.gy.push(strip(card));
+      checkLP();
+      return true;
+    }
+    await resolveLod(owner, card);
+    if (!state || state.winner) return true;
+    owner.gy.push(strip(card));
+    checkLP();
+    return true;
+  }
+
+  async function aiTryLod(ai) {
+    if (!state || state.winner) return;
+    const play = async (name) => {
+      const uid = spellUid(ai, name);
+      if (!uid) return false;
+      const ok = await activateLod(ai, uid);
+      if (ok && state && !state.winner) await aiGlance();
+      return ok;
+    };
+    if (deckMonsterChoices(ai, (c) => c.ref.race === "Warrior" && (c.ref.level || 0) <= 4).length) await play("Reinforcement of the Army");
+    if (!state || state.winner) return;
+    if (ai.gy.some((c) => c.ref && c.ref.race === "Warrior")) await play("The Warrior Returning Alive");
+    if (!state || state.winner) return;
+    const myWeak = ai.monsters.some((m) => m && (m.ref.atk || 0) <= 1600);
+    const theirStrong = state.player.monsters.some((m) => m && (m.faceup ? getStats(m).atk : (m.ref.atk || 0)) >= 1800);
+    if (myWeak && theirStrong) await play("Creature Swap");
+    if (!state || state.winner) return;
+    if (controlsDragon(ai)) {
+      await play("Dragon's Gunfire");
+      if (state && !state.winner && state.player.spells.some((st) => st)) await play("Stamping Destruction");
+      if (state && !state.winner) {
+        const spells = occupied(state.player.spells).length + occupied(ai.spells).length;
+        const big = ai.monsters.some((m) => m && m.faceup && effectiveRace(m) === "Dragon" && (m.ref.level || 0) >= 5);
+        if (big && spells >= 2) await play("A Wingbeat of Giant Dragon");
+      }
+    }
+    if (!state || state.winner) return;
+    if (ai.lp < 4000 && ai.spells.filter((st) => st).length >= 2) await play("Emergency Provisions");
+  }
+
+  async function disappearTrap(owner, index) {
+    const pool = oppOf(owner).gy.filter((c) => c);
+    if (!pool.length) {
+      if (owner === state.player) toast("Their Graveyard is empty.");
+      return false;
+    }
+    let pick = pool.slice().sort((a, b) => ((b.ref && b.ref.atk) || 0) - ((a.ref && a.ref.atk) || 0))[0];
+    if (owner === state.player && pool.length > 1) {
+      const n = await choose("Disappear — banish a card", pool.map((c) => c.name));
+      if (!state || state.winner || n < 0 || n >= pool.length) return false;
+      pick = pool[n];
+    }
+    popSpell(owner, index);
+    const foe = oppOf(owner);
+    const gi = foe.gy.findIndex((c) => c && c.uid === pick.uid);
+    if (gi >= 0) {
+      banishCard(owner, foe.gy.splice(gi, 1)[0]);
+      log(pick.name + " is banished.");
+    }
+    return true;
+  }
+
+  async function readyIntercept(owner, index) {
+    const rows = [];
+    [state.player, state.ai].forEach((p) => {
+      p.monsters.forEach((m, i) => {
+        if (!m || !m.faceup || isGod(m)) return;
+        const race = effectiveRace(m);
+        if (race === "Warrior" || race === "Spellcaster") rows.push({ p: p, i: i, m: m });
+      });
+    });
+    if (!rows.length) {
+      if (owner === state.player) toast("No face-up Warrior or Spellcaster.");
+      return false;
+    }
+    let pick = rows.filter((r) => r.p !== owner).sort((a, b) => getStats(b.m).atk - getStats(a.m).atk)[0] || rows[0];
+    if (owner === state.player && rows.length > 1) {
+      const n = await choose("Ready for Intercepting", rows.map((r) => r.m.name));
+      if (!state || state.winner || n < 0 || n >= rows.length) return false;
+      pick = rows[n];
+    }
+    popSpell(owner, index);
+    const m = pick.p.monsters[pick.i];
+    if (m && m.uid === pick.m.uid) {
+      m.faceup = false;
+      m.position = "def";
+      log(m.name + " is Set face-down.");
+    }
+    return true;
+  }
+
+  async function burstBreath(owner, index) {
+    const dragons = [];
+    owner.monsters.forEach((m, i) => { if (m && m.faceup && effectiveRace(m) === "Dragon") dragons.push(i); });
+    if (!dragons.length) {
+      if (owner === state.player) toast("Tribute a Dragon.");
+      return false;
+    }
+    let idx = dragons.slice().sort((a, b) => getStats(owner.monsters[b]).atk - getStats(owner.monsters[a]).atk)[0];
+    if (owner === state.player && dragons.length > 1) {
+      const n = await choose("Burst Breath — tribute a Dragon", dragons.map((i) => owner.monsters[i].name));
+      if (!state || state.winner || n < 0 || n >= dragons.length) return false;
+      idx = dragons[n];
+    }
+    const atk = getStats(owner.monsters[idx]).atk;
+    if (tributesBlocked()) {
+      if (owner === state.player) toast("Mask of Restrict stops Tributes.");
+      return false;
+    }
+    popSpell(owner, index);
+    log("Burst Breath tributes " + owner.monsters[idx].name + ".");
+    sendMonsterToGY(owner, idx);
+    [state.player, state.ai].forEach((p) => {
+      for (let i = ZONES - 1; i >= 0; i--) {
+        const m = p.monsters[i];
+        if (m && m.faceup && !isGod(m) && getStats(m).def <= atk) destroyMonster(p, i);
+      }
+    });
+    return true;
+  }
+
+  async function fiendComedian(owner, index) {
+    popSpell(owner, index);
+    const heads = typeof state.forceHeads === "boolean" ? state.forceHeads : Math.random() < 0.5;
+    let called = "heads";
+    if (owner === state.player) {
+      const n = await choose("Fiend Comedian — call the coin", ["Heads", "Tails"]);
+      if (!state || state.winner) return true;
+      called = n === 1 ? "tails" : "heads";
+    } else called = "heads";
+    showCoin(heads);
+    const right = (heads && called === "heads") || (!heads && called === "tails");
+    log("Fiend Comedian: " + called + ". " + (heads ? "Heads" : "Tails") + ".");
+    const foe = oppOf(owner);
+    if (right) {
+      const n = foe.gy.length;
+      while (foe.gy.length) banishCard(owner, foe.gy.pop());
+      log(n + " card" + (n === 1 ? "" : "s") + " in the Graveyard are banished.");
+    } else {
+      const n = Math.min(owner.deck.length, foe.gy.length);
+      for (let k = 0; k < n; k++) owner.gy.push(strip(owner.deck.pop()));
+      log(whoName(owner) + " sends " + n + " card" + (n === 1 ? "" : "s") + " from the Deck to the Graveyard.");
+    }
+    return true;
+  }
+
+  function lodNote(name) {
+    const notes = {
+      "Emergency Provisions": "In this game, it sends every other Spell and Trap you control. It is played on your turn.",
+      "Bark of Dark Ruler": "In this game, you pay 1000 Life Points and the opponent's battling monster loses 1000 ATK until the end of the turn.",
+      "Yata-Garasu": "In this game, Yata-Garasu returns to the hand like other Spirits. It does not skip the opponent's draw.",
+      "Freed the Matchless General": "In this game, Freed adds the strongest Level 4 or lower Warrior from the Deck instead of drawing. It does not stop a Spell that targets it.",
+      "Tyrant Dragon": "In this game, Tyrant Dragon can attack twice while the opponent still has a monster. It cannot be Special Summoned from the Graveyard, and it does not stop Traps.",
+      "Fiber Jar": "In this game, Fiber Jar can be flipped, but it does not shuffle the cards back into the Deck.",
+      "Last Turn": "In this game, Last Turn can be Set, but its win effect is not ready yet.",
+      "Array of Revealing Light": "In this game, it seals the Type of the opponent's strongest face-up monster, or Warrior if they have none.",
+      "Fusion Sword Murasame Blade": "A Warrior equipped with this gains 800 ATK. Card effects do not destroy this Equip.",
+      "Dark Ruler Ha Des": "Fiends you control negate the effects of monsters they destroy in battle. Ha Des cannot be Special Summoned from the Graveyard.",
+      "Spiritual Energy Settle Machine": "Spirits stay on the field while this card is face-up. You discard 1 card at the end of your turn, or this card is destroyed.",
+      "The A. Forces": "Your Warriors gain 200 ATK for each Warrior or Spellcaster you control.",
+      "A Legendary Ocean": "This card counts as Umi. WATER monsters gain 200 ATK and DEF, and their Level is 1 lower for tributes.",
+      "Convulsion of Nature": "In this game, this card can stay on the field, but the Decks are not turned over.",
+      "Gradius' Option": "Special Summon this only while you control Gradius. Its ATK and DEF match that Gradius. It is destroyed if that Gradius leaves.",
+      "Ryu-Kishin Clown": "In this game, it changes the battle position of the opponent's strongest Attack-position monster.",
+      "Otohime": "In this game, she changes the battle position of the opponent's strongest face-up monster.",
+    };
+    if (notes[name]) return notes[name];
+    return "";
   }
 
   async function resolveStarter(owner, card) {
@@ -9615,7 +10573,7 @@
         if (!n) log("No Spell or Trap to destroy.");
       }
     } else if (name === "Monster Reborn") {
-      const pool = owner.gy.concat(foe.gy).filter((c) => c.ref.isMonster && !isGodName(c.name));
+      const pool = owner.gy.concat(foe.gy).filter((c) => c.ref.isMonster && !isGodName(c.name) && !noReviveFromGY(c));
       if (!pool.length) log("No monster in either Graveyard.");
       else {
         pool.sort((a, b) => (b.ref.atk || 0) - (a.ref.atk || 0));
@@ -9760,11 +10718,19 @@
 
   async function dealBattleDamage(receiver, amount, opponentAttacked) {
     if (amount <= 0 || !state || state.winner) return;
+    if (amount >= 2000) {
+      const feed = findSetTrap(receiver, "Nutrient Z");
+      if (feed >= 0) {
+        popSpell(receiver, feed);
+        log(whoName(receiver) + " activates Nutrient Z!");
+        heal(receiver, 4000, "Nutrient Z");
+      }
+    }
     if (receiver.waboku === state.turnCount) {
       log("Waboku prevents the battle damage.");
       return;
     }
-    if (!trapsSealed() && faceups("Tornado Wall").some((x) => x.owner === receiver) && anyFaceup("Umi")) {
+    if (!trapsSealed() && faceups("Tornado Wall").some((x) => x.owner === receiver) && umiActive()) {
       log("Tornado Wall prevents the battle damage.");
       return;
     }
@@ -9820,6 +10786,10 @@
     }
     if (swordsUp(defOwner)) {
       if (atkOwner === state.player) toast("Swords of Revealing Light prevents attacks.");
+      return;
+    }
+    if (defIdx != null && defIdx >= 0 && captainShields(defOwner, defIdx)) {
+      if (atkOwner === state.player) toast("Marauding Captain protects the other Warriors.");
       return;
     }
     if (atkM.name === "Panther Warrior") {
@@ -9915,13 +10885,19 @@
           return;
         }
         log(atkM.name + " attacks directly.");
-        atkOwner.attackedThisTurn.add(atkUid);
         await fxLunge(atkOwner, atkIdx, defOwner, -1);
         if (!state || state.winner) return;
         await tryWaboku(defOwner, atkM, true);
         if (!state || state.winner) return;
-        const dmg = getStats(atkOwner.monsters[atkIdx] || atkM).atk;
+        atkM = atkOwner.monsters[atkIdx] || atkM;
+        await lodBattleBoosts(atkOwner, atkM, defOwner, null);
+        if (!state || state.winner) return;
+        atkM = atkOwner.monsters[atkIdx] || atkM;
+        const beforeDirect = defOwner.lp;
+        const dmg = getStats(atkM).atk;
         await dealBattleDamage(defOwner, dmg, true);
+        noteLodDamage(atkOwner, atkM, defOwner, beforeDirect);
+        finishSwing(atkOwner, atkIdx, defOwner, null);
         render();
         return;
       }
@@ -9930,7 +10906,10 @@
       if (!defM) return;
       const wasHidden = !defM.faceup;
       defM.faceup = true;
-      if (wasHidden) await onFlip(defOwner, defIdx);
+      if (wasHidden) {
+        if (isSpiritCard(defM)) defM.spiritDue = state.turnCount;
+        await onFlip(defOwner, defIdx);
+      }
       if (!state || state.winner) return;
       atkM = atkOwner.monsters.find((m) => m && m.uid === atkUid);
       if (!atkM) { render(); return; }
@@ -9943,18 +10922,32 @@
       if (!state || state.winner) return;
       atkM = atkOwner.monsters.find((m) => m && m.uid === atkUid);
       if (!atkM || !defOwner.monsters[defIdx]) { render(); return; }
+      await lodBattleBoosts(atkOwner, atkM, defOwner, defOwner.monsters[defIdx]);
+      if (!state || state.winner) return;
+      atkM = atkOwner.monsters.find((m) => m && m.uid === atkUid);
+      if (!atkM || !defOwner.monsters[defIdx]) { render(); return; }
       const a = getStats(atkM).atk;
       const dStats = getStats(defOwner.monsters[defIdx]);
       const dPos = defOwner.monsters[defIdx].position;
       const dName = defOwner.monsters[defIdx].name;
       const d = dPos === "def" ? dStats.def : dStats.atk;
+      const victimUid = defOwner.monsters[defIdx].uid;
       log(atkM.name + " (" + a + ") vs " + dName + " (" + d + ")" + (wasHidden ? " [flipped]" : ""));
       await fxLunge(atkOwner, atkIdx, defOwner, defIdx);
       if (!state || state.winner) return;
 
       if (dPos === "def") {
-        if (a > d) destroyByBattle(defOwner, defIdx);
-        else if (a < d) {
+        if (a > d) {
+          const pierce = dragonPierces(atkM, atkOwner);
+          markHaDes(atkM, defOwner, defIdx);
+          state.battleVictor = { name: atkM.name, victim: victimUid };
+          destroyByBattle(defOwner, defIdx);
+          if (pierce) {
+            const before = defOwner.lp;
+            await dealBattleDamage(defOwner, a - d, true);
+            noteLodDamage(atkOwner, atkM, defOwner, before);
+          }
+        } else if (a < d) {
           await dealBattleDamage(atkOwner, d - a, false);
           const punch = findSetTrap(defOwner, "Destruction Punch");
           if (punch >= 0 && atkOwner.monsters[atkIdx] && !isGod(atkOwner.monsters[atkIdx])) {
@@ -9964,9 +10957,15 @@
           }
         }
       } else if (a > d) {
+        markHaDes(atkM, defOwner, defIdx);
+        state.battleVictor = { name: atkM.name, victim: victimUid };
         destroyByBattle(defOwner, defIdx);
+        const before = defOwner.lp;
         await dealBattleDamage(defOwner, a - d, true);
+        noteLodDamage(atkOwner, atkM, defOwner, before);
       } else if (a < d) {
+        markHaDes(defOwner.monsters[defIdx], atkOwner, atkIdx);
+        state.battleVictor = defOwner.monsters[defIdx] ? { name: defOwner.monsters[defIdx].name, victim: atkUid } : null;
         destroyByBattle(atkOwner, atkIdx);
         await dealBattleDamage(atkOwner, d - a, false);
       } else {
@@ -9977,9 +10976,16 @@
       if (dName === "Wall of Illusion") wallBounce(atkOwner, atkIdx);
       const hatched = defOwner.monsters[defIdx];
       if (hatched && hatched.parasiteWait) buryParasite(defOwner, defIdx);
-      if (atkOwner.monsters[atkIdx]) atkOwner.attackedThisTurn.add(atkUid);
+      finishSwing(atkOwner, atkIdx, defOwner, victimUid);
       render();
     } finally {
+      if (state && state.gen === gen) {
+        [state.player, state.ai].forEach((p) => p.monsters.forEach((m) => {
+          if (!m) return;
+          m.lilyBoost = false;
+          m.ryuBoost = false;
+        }));
+      }
       if (state && state.gen === gen) await leavesDone();
       if (state && state.gen === gen && lockUi) state.busy = false;
       if (state && state.gen === gen) render();
@@ -10053,8 +11059,13 @@
         p.skipDraw = false;
         log("Time Seal — you skip your draw.");
       } else if (!(state.firstTurn && state.turnCount === 1)) {
-        if (!drawCards(p, 1)) return;
-        log("You draw.");
+        const freed = maybeFreed(p);
+        if (!state || state.winner) return;
+        if (!freed) {
+          if (!drawCards(p, 1)) return;
+          log("You draw.");
+          tryDropOff(p);
+        }
       } else log("First turn — no draw.");
       state.phase = "main1";
       render();
@@ -10076,6 +11087,9 @@
     clearSwaps();
     const ending = state.turn === "player" ? state.player : state.ai;
     sweepWorms(ending);
+    sweepSpirits();
+    sweepBehemoth();
+    sweepSpiritMachine(ending);
     sweepDismissal();
     clearTurnBuffs();
     destinyTick(ending);
@@ -10117,7 +11131,7 @@
     const card = p.hand[handIdx];
     if (!card) return;
     if (card.ref.isFusion) { toast("Fusion Monsters must be Fusion Summoned."); return; }
-    if (!canNormalSummon(card)) { toast(noNormalReason(card)); return; }
+    if (!canNormalSummon(card, p)) { toast(noNormalReason(card)); return; }
     let offering = false;
     if (p.normalSummoned) {
       if (!offeringReady(p)) { toast("Already Normal Summoned this turn."); return; }
@@ -10153,7 +11167,9 @@
     const posed = res.monster.faceup ? (res.monster.position === "def" ? " in Defense" : "") : "";
     log((res.monster.faceup ? "Summoned " : "Set ") + card.name + posed + ".");
     onSummonWindow(p, res.slot, res.monster.faceup ? "normal" : "set");
+    const lodSlot = res.slot;
     render();
+    if (res.monster.faceup) afterLodSummon(p, lodSlot);
     const live = state && state.player.monsters[res.slot];
     if (live && live.faceup && live.name === "The Winged Dragon of Ra") beginRaPay(state.player, live);
   }
@@ -10211,6 +11227,7 @@
       m.position = "atk";
       m.summonWay = "flip";
       m.arrived = state.turnCount;
+      if (isSpiritCard(m)) m.spiritDue = state.turnCount;
       p.positionChanged.add(m.uid);
       log(m.name + " Flip Summons into Attack Position.");
       if (negateSummon(p, zoneIdx, "flip")) {
@@ -10291,6 +11308,7 @@
     }
 
     let desc = known ? (c.ref.desc || "") : "";
+    if (known && lodNote(c.name)) desc += "\n\n" + lodNote(c.name);
     if (known && c.name === "Time Wizard") {
       desc += "\n\nA correct call while you control Baby Dragon also summons Thousand Dragon.";
     }
@@ -10387,6 +11405,10 @@
       if (c.name === "Shield & Sword") add("Activate", () => { activateShield(state.player, c.uid); render(); });
       if (SIMPLE_SPELLS.has(c.name)) add("Activate", () => { activateSimple(state.player, c.uid); render(); });
       if (STARTER_SPELLS.has(c.name)) add("Activate", () => { activateStarter(state.player, c.uid).then(() => { if (state) render(); }); });
+      if (LOD_SPELLS.has(c.name)) add("Activate", () => { activateLod(state.player, c.uid).then(() => { if (state) render(); }); });
+      if (c.name === "Gradius' Option" && state.player.monsters.some((m) => m && m.faceup && m.name === "Gradius")) {
+        add("Special Summon", () => { if (summonOption(state.player, ctx.index)) render(); });
+      }
       if ((c.ref.isSpell || c.ref.isTrap) && firstEmpty(state.player.spells) >= 0) {
         add("Set", () => { if (setSpellTrap(state.player, ctx.index) !== false) { log("You Set a card."); render(); } });
       }
@@ -10400,6 +11422,11 @@
       }
     }
     if (ctx.owner === "player" && ctx.where === "monster" && myTurn && c.faceup) {
+      if (main && c.name === "Exiled Force") add("Tribute: destroy 1 monster", () => { exileForce(state.player, ctx.index).then(() => { if (state) render(); }); });
+      if (main && c.name === "Woodland Sprite") add("Send an Equip (500)", () => { if (woodlandSprite(state.player, ctx.index) && state) render(); });
+      if (main && state.phase === "main1" && c.name === "Gray Wing" && state.player.hand.length) add("Discard 1: attack twice", () => { grayWing(state.player, ctx.index).then(() => { if (state) render(); }); });
+      if (main && c.name === "Winged Minion") add("Tribute: boost a Fiend", () => { wingedMinion(state.player, ctx.index).then(() => { if (state) render(); }); });
+      if (main && c.name === "Throwstone Unit") add("Tribute a Warrior", () => { throwstone(state.player, ctx.index).then(() => { if (state) render(); }); });
       if (main && c.name === "Cannon Soldier" && state.player.monsters.some((m, i) => m && i !== ctx.index)) {
         add("Tribute a monster (500)", () => { playerTributeBurn(ctx.index, "cannon"); });
       }
@@ -10474,6 +11501,7 @@
         if (c.name === "Black Illusion Ritual") add("Ritual Summon", () => { playerRitual(c.uid); });
         if (SIMPLE_SPELLS.has(c.name)) add("Activate", () => { activateSimple(state.player, c.uid); render(); });
         if (STARTER_SPELLS.has(c.name)) add("Activate", () => { activateStarter(state.player, c.uid).then(() => { if (state) render(); }); });
+        if (LOD_SPELLS.has(c.name)) add("Activate", () => { activateLod(state.player, c.uid).then(() => { if (state) render(); }); });
       }
     }
 
@@ -11109,7 +12137,7 @@
   function handMonsters(ai) {
     const list = [];
     ai.hand.forEach((c, i) => {
-      if (!c.ref.isMonster || c.ref.isFusion || !canNormalSummon(c)) return;
+      if (!c.ref.isMonster || c.ref.isFusion || !canNormalSummon(c, ai)) return;
       if (c.name === "Cocoon of Evolution") return;
       if (aiProfile().style === "exodia" && /Forbidden One/.test(c.name)) return;
       list.push({ c: c, i: i });
@@ -11219,7 +12247,7 @@
     else if (hand.some((c) => c.name === "Raigeki")) state.intel.wipe = "Raigeki";
     let big = null;
     hand.forEach((c) => {
-      if (!c.ref.isMonster || c.ref.isFusion || !canNormalSummon(c)) return;
+      if (!c.ref.isMonster || c.ref.isFusion || !canNormalSummon(c, state.player)) return;
       const atk = projectedStats(c).atk;
       if (!big || atk > big.atk) big = { name: c.name, atk: atk };
     });
@@ -11320,7 +12348,9 @@
       if (best >= (shadow ? 1000 : 1400) || (only && best >= 1000) || best > ourBestAtk(ai)) await cast("Change of Heart");
     }
     if (!state || state.winner) return;
-    await aiTryStarter(ai);
+      await aiTryStarter(ai);
+      if (!state || state.winner) return;
+      await aiTryLod(ai);
   }
 
   async function aiTryPoly(ai) {
@@ -11378,6 +12408,8 @@
       : " Sets a monster."));
     if (stance.faceup) notePuppeteer("normal", ai.monsters[res.slot]);
     if (stance.faceup && stance.pos === "atk") tryTrapHole(ai, res.slot);
+    tryBottomless(ai, res.slot);
+    if (stance.faceup) await afterLodSummon(ai, res.slot);
     if (!state || state.winner) return;
     const summoned = ai.monsters[res.slot];
     if (summoned && summoned.faceup && summoned.name === "The Winged Dragon of Ra" && summoned.raPower == null) {
@@ -11833,8 +12865,13 @@
         ai.skipDraw = false;
         log("Time Seal — " + state.aiName + " skips the draw.");
       } else if (!(state.firstTurn && state.turnCount === 1)) {
-        if (!drawCards(ai, 1)) return;
-        log(state.aiName + " draws.");
+        const freed = maybeFreed(ai);
+        if (!still()) return;
+        if (!freed) {
+          if (!drawCards(ai, 1)) return;
+          log(state.aiName + " draws.");
+          tryDropOff(ai);
+        }
       }
       await wait(320);
       if (!still()) return;
@@ -13445,10 +14482,15 @@
     if (el.buildSearch) el.buildSearch.placeholder = "Search name";
   }
 
-  function canNormalSummon(card) {
+  function canNormalSummon(card, owner) {
     if (!card || (card.ref && card.ref.isFusion)) return false;
     if (isToon(card)) return false;
     if (/Ritual/i.test((card.ref && card.ref.type) || "")) return false;
+    if (card.name === "Cave Dragon") {
+      const who = owner || (state && state.turn === "ai" ? state.ai : state && state.player);
+      if (who && who.monsters && who.monsters.some((m) => m)) return false;
+      return true;
+    }
     const desc = (card.ref && card.ref.desc) || "";
     if (/cannot be Normal Summoned/i.test(desc)) return false;
     return true;
@@ -13522,7 +14564,7 @@
   function canDirectAttack(monster, defOwner) {
     if (!monster) return false;
     if (monster.name === "Zombyra the Dark") return false;
-    if (monster.name === "Jinzo #7" || monster.name === "Ooguchi") return true;
+    if (monster.name === "Jinzo #7" || monster.name === "Ooguchi" || monster.name === "Inaba White Rabbit") return true;
     if (isToon(monster)) return !defOwner.monsters.some((m) => m && isToon(m));
     return occupied(defOwner.monsters).length === 0;
   }
@@ -13572,6 +14614,10 @@
   function sendSpellToGY(owner, i) {
     const st = owner.spells[i];
     if (!st || st.leaving) return;
+    if (st.name === "Fusion Sword Murasame Blade" && st.equipTo) {
+      log("Fusion Sword Murasame Blade cannot be destroyed by a card effect.");
+      return;
+    }
     st.leaving = true;
     fxShatter(owner, "st", i);
     owner.spells[i] = null;
@@ -14748,6 +15794,7 @@
       rare: keep(set.Rare),
       super: superRare,
       ultra: ultra,
+      secret: keep(set["Secret Rare"]),
       holo: superRare.concat(ultra),
     };
   }
@@ -14777,6 +15824,9 @@
     } else if (signatures.length && Math.random() < (hot ? 0.82 : 0.55)) {
       holoName = pickFrom(signatures);
       holoRarity = "Super Rare";
+    } else if (buckets.secret && buckets.secret.length && Math.random() < (hot ? 0.16 : 0.07)) {
+      holoName = pickFrom(buckets.secret);
+      holoRarity = "Secret Rare";
     } else if (hot && buckets.ultra.length && Math.random() < 0.6) {
       holoName = pickFrom(buckets.ultra);
       holoRarity = "Ultra Rare";
@@ -15356,8 +16406,8 @@
 
   function unlockSetFor(key) {
     const setName = setForDuelist(key);
-    if (!setName || setUnlocked(setName)) return;
-    wallet.sets.push(setName);
+    if (setName && !setUnlocked(setName)) wallet.sets.push(setName);
+    if (key === "pegasus" && !setUnlocked("Legacy of Darkness")) wallet.sets.push("Legacy of Darkness");
   }
 
   function syncUnlocksFromTourney() {
@@ -15612,7 +16662,7 @@
   }
 
   function printedRarity(name) {
-    const rank = { Common: 1, Rare: 2, "Super Rare": 3, "Ultra Rare": 4 };
+    const rank = { Common: 1, Rare: 2, "Super Rare": 3, "Ultra Rare": 4, "Secret Rare": 5 };
     let best = "";
     let bestN = 0;
     const sets = window.PACK_SETS || {};
@@ -16094,7 +17144,7 @@
   function namesInPrintedSet(setName) {
     const set = (window.PACK_SETS && window.PACK_SETS[setName]) || {};
     const names = [];
-    ["Common", "Rare", "Super Rare", "Ultra Rare"].forEach((rarity) => {
+    ["Common", "Rare", "Super Rare", "Ultra Rare", "Secret Rare"].forEach((rarity) => {
       (set[rarity] || []).forEach((name) => {
         if (cardDB[name] && names.indexOf(name) < 0) names.push(name);
       });
@@ -17888,6 +18938,77 @@
     doTrade: (key, index, give) => completeTrade(key, index, give),
     shadowOn: (on) => setShadowWanted(!!on),
     begin: (deck, aiId, opts) => beginMatch(deck, aiId, opts || {}),
+    summon: async (side, name, pos, faceup) => {
+      if (!state || !cardDB[name]) return null;
+      const p = side === "ai" ? state.ai : state.player;
+      let idx = p.hand.findIndex((c) => c.name === name);
+      if (idx < 0) {
+        p.hand.push(inst(name));
+        idx = p.hand.length - 1;
+      }
+      const res = placeMonster(p, idx, pos || "atk", faceup !== false, []);
+      if (!res) return null;
+      onSummonWindow(p, res.slot, res.monster.faceup ? "normal" : "set");
+      if (state && p.monsters[res.slot] && p.monsters[res.slot].faceup) await afterLodSummon(p, res.slot);
+      const live = state && p.monsters[res.slot];
+      return { slot: res.slot, name: live ? live.name : "" };
+    },
+    ignite: async (side, name) => {
+      if (!state) return false;
+      const p = side === "ai" ? state.ai : state.player;
+      const idx = p.monsters.findIndex((m) => m && m.name === name);
+      if (idx < 0) return false;
+      if (name === "Exiled Force") return exileForce(p, idx);
+      if (name === "Woodland Sprite") return woodlandSprite(p, idx);
+      if (name === "Gray Wing") return grayWing(p, idx);
+      if (name === "Winged Minion") return wingedMinion(p, idx);
+      if (name === "Throwstone Unit") return throwstone(p, idx);
+      return false;
+    },
+    option: (side) => {
+      if (!state) return false;
+      const p = side === "ai" ? state.ai : state.player;
+      const hi = p.hand.findIndex((c) => c.name === "Gradius' Option");
+      if (hi < 0) {
+        p.hand.push(inst("Gradius' Option"));
+        return summonOption(p, p.hand.length - 1);
+      }
+      return summonOption(p, hi);
+    },
+    playFaceup: (side, name) => {
+      if (!state || !cardDB[name]) return false;
+      const p = side === "ai" ? state.ai : state.player;
+      let idx = p.hand.findIndex((c) => c.name === name);
+      if (idx < 0) {
+        p.hand.push(inst(name));
+        idx = p.hand.length - 1;
+      }
+      return activatePersistentSpell(p, p.hand[idx].uid);
+    },
+    drawStep: (side) => {
+      if (!state) return false;
+      const p = side === "ai" ? state.ai : state.player;
+      if (maybeFreed(p)) return true;
+      if (!drawCards(p, 1)) return false;
+      tryDropOff(p);
+      return true;
+    },
+    endSweep: () => {
+      if (!state) return false;
+      const ending = state.turn === "ai" ? state.ai : state.player;
+      sweepSpirits();
+      sweepBehemoth();
+      sweepSpiritMachine(ending);
+      return true;
+    },
+    setTrap: (side, name) => {
+      if (!state || !cardDB[name]) return false;
+      const p = side === "ai" ? state.ai : state.player;
+      const slot = firstEmpty(p.spells);
+      if (slot < 0) return false;
+      p.spells[slot] = Object.assign(strip(inst(name)), { faceup: false, setTurn: 0 });
+      return true;
+    },
     placeMonster: (side, handIdx, pos, faceup, tributes) => {
       if (!state) return null;
       return placeMonster(side === "ai" ? state.ai : state.player, handIdx, pos, faceup, tributes || []);
@@ -17895,7 +19016,7 @@
     settled: () => leavesDone(),
     cast: async (side, name) => {
       if (!state || !cardDB[name]) return false;
-      if (!SIMPLE_SPELLS.has(name) && !STARTER_SPELLS.has(name)) return false;
+      if (!SIMPLE_SPELLS.has(name) && !STARTER_SPELLS.has(name) && !LOD_SPELLS.has(name)) return false;
       const p = side === "ai" ? state.ai : state.player;
       let idx = p.hand.findIndex((c) => c.name === name);
       if (idx < 0) {
@@ -17904,7 +19025,9 @@
         p.hand.push(card);
         idx = p.hand.length - 1;
       }
-      const ok = STARTER_SPELLS.has(name)
+      const ok = LOD_SPELLS.has(name)
+        ? await activateLod(p, p.hand[idx].uid)
+        : STARTER_SPELLS.has(name)
         ? await activateStarter(p, p.hand[idx].uid)
         : activateSimple(p, p.hand[idx].uid);
       await leavesDone();
