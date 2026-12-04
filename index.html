@@ -3101,6 +3101,24 @@
     "blimp-marik":{ diff: 9, style: "god",      bias: ["Fiend", "Divine-Beast"], bluff: 0.04, defend: 0.28, aggression: 0.95, trapLove: 0.72, equipLove: 0.3 },
   };
 
+  /* 1 means this duelist uses the shared smarter pass. 0 keeps the old checklist.
+     Part 3 can scale these numbers from the difficulty the player has unlocked. */
+  const SHARP_PLAY = {
+    pegasus: 1,
+    keith: 1,
+    panik: 1,
+    kaiba: 1,
+    yugi: 1,
+    "city-kaiba": 1,
+    "city-mai": 1,
+    "city-joey": 1,
+    "blimp-mai": 1,
+    "blimp-joey": 1,
+    "blimp-odion": 1,
+    "blimp-kaiba": 1,
+    "blimp-marik": 1,
+  };
+
   const DECKS = {
     yugi: {
       id: "yugi", name: "Yugi", ace: "Dark Magician",
@@ -3109,24 +3127,18 @@
         "Summoned Skull", "Summoned Skull",
         "Gaia The Fierce Knight", "Gaia The Fierce Knight",
         "Curse of Dragon", "Curse of Dragon",
-        "Celtic Guardian", "Celtic Guardian", "Celtic Guardian",
-        "Beaver Warrior", "Dark Magician Girl",
-        "Silver Fang", "Silver Fang",
-        "Feral Imp", "Trap Master",
+        "Buster Blader", "Skilled Dark Magician", "Breaker the Magical Warrior",
+        "Celtic Guardian", "Celtic Guardian",
+        "Dark Magician Girl", "Magician of Faith", "Sangan",
         "Kuriboh", "Kuriboh",
-        "Mystical Elf",
-        "Giant Soldier of Stone",
-        "Winged Dragon, Guardian of the Fortress #1",
-        "The Stern Mystic",
-        "Neo the Magic Swordsman",
+        "Mystical Elf", "Giant Soldier of Stone", "Neo the Magic Swordsman",
         "Polymerization", "Polymerization",
-        "Dark Hole", "Monster Reborn",
-        "Swords of Revealing Light", "Magical Hats",
+        "Dark Hole", "Monster Reborn", "Pot of Greed", "Change of Heart",
+        "Swords of Revealing Light", "Book of Moon",
         "Book of Secret Arts", "Dian Keto the Cure Master",
         "Legendary Sword", "Sword of Dark Destruction",
         "Card Destruction", "Horn of the Unicorn",
-        "Trap Hole", "Waboku",
-        "Pot of Greed", "Change of Heart",
+        "Magical Hats", "Trap Hole", "Waboku", "Sakuretsu Armor", "Mirror Force",
       ],
       extra: ["Gaia the Dragon Champion", "Gaia the Dragon Champion"],
     },
@@ -3134,23 +3146,17 @@
       id: "kaiba", name: "Kaiba", ace: "Blue-Eyes White Dragon",
       main: [
         "Blue-Eyes White Dragon", "Blue-Eyes White Dragon", "Blue-Eyes White Dragon",
-        "Saggi the Dark Clown", "Mysterious Puppeteer",
-        "Hitotsu-Me Giant", "The Wicked Worm Beast",
-        "Battle Ox", "Battle Ox",
+        "Lord of D.", "Lord of D.",
+        "Luster Dragon #2", "Spear Dragon", "Spear Dragon", "Twin-Headed Behemoth",
+        "Battle Ox", "Battle Ox", "Mystic Horseman", "Mystic Horseman",
         "La Jinn the Mystical Genie of the Lamp", "La Jinn the Mystical Genie of the Lamp",
-        "Judge Man", "Judge Man",
-        "Rude Kaiser", "Rude Kaiser",
-        "Swordstalker", "Swordstalker",
-        "Lesser Dragon", "Lesser Dragon",
-        "Koumori Dragon", "Koumori Dragon",
-        "Mystic Horseman", "Mystic Horseman",
-        "Dark Titan of Terror", "Lord of D.",
-        "Polymerization", "Polymerization",
-        "Raigeki", "Fissure", "The Flute of Summoning Dragon",
-        "Dark Hole", "Monster Reborn",
-        "Dragon Treasure", "Dragon Treasure", "Dragon Treasure",
-        "Trap Hole", "Waboku",
-        "Mirror Force", "Pot of Greed", "Change of Heart",
+        "Judge Man", "Judge Man", "Rude Kaiser", "Rude Kaiser",
+        "Swordstalker", "Saggi the Dark Clown",
+        "Polymerization", "Polymerization", "The Flute of Summoning Dragon",
+        "Dragon Treasure", "Dragon Treasure", "Mountain",
+        "Raigeki", "Dark Hole", "Monster Reborn", "Pot of Greed",
+        "Fissure", "Change of Heart", "Book of Moon", "Horn of the Unicorn",
+        "Mirror Force", "Trap Hole", "Trap Hole", "Waboku", "Sakuretsu Armor",
       ],
       extra: ["Blue-Eyes Ultimate Dragon", "Rabid Horseman"],
     },
@@ -3164,17 +3170,15 @@
         "Masaki the Legendary Swordsman", "Masaki the Legendary Swordsman",
         "Alligator's Sword", "Alligator's Sword",
         "Axe Raider", "Axe Raider",
-        "Swordsman of Landstar", "Swordsman of Landstar",
+        "Gearfried the Iron Knight", "Gearfried the Iron Knight",
         "Panther Warrior", "Panther Warrior",
-        "Armored Lizard", "Armored Lizard",
-        "Kojikocy", "Kojikocy",
-        "Rock Ogre Grotto #1", "Penguin Soldier",
+        "Exiled Force", "Marauding Captain",
+        "Penguin Soldier",
         "Polymerization", "Polymerization",
-        "Shield & Sword", "Scapegoat",
-        "Dragon Treasure", "Dragon Treasure",
-        "Legendary Sword", "Legendary Sword",
+        "Shield & Sword", "Scapegoat", "The A. Forces", "Reinforcement of the Army",
+        "Dragon Treasure", "Dragon Treasure", "Legendary Sword", "Legendary Sword",
         "Horn of the Unicorn", "Monster Reborn", "Dark Hole",
-        "Trap Hole", "Waboku",
+        "Trap Hole", "Waboku", "Sakuretsu Armor",
         "Pot of Greed", "Just Desserts",
       ],
       extra: ["Flame Swordsman", "Flame Swordsman", "Thousand Dragon", "Thousand Dragon"],
@@ -4359,9 +4363,9 @@
         "Girochin Kuwagata", "Girochin Kuwagata",
         "Hunter Spider", "Hunter Spider",
         "Flying Kamakiri #2", "Flying Kamakiri #2",
-        "Kumootoko", "Pinch Hopper",
-        "Insect Soldiers of the Sky", "Insect Soldiers of the Sky",
-        "Man-Eater Bug",
+        "Pinch Hopper", "Parasite Paracide",
+        "Insect Soldiers of the Sky",
+        "Man-Eater Bug", "Man-Eater Bug",
         "Insect Barrier", "Insect Barrier",
         "Laser Cannon Armor", "Laser Cannon Armor",
         "Dark Hole", "Fissure", "Multiplication of Ants",
@@ -4379,17 +4383,17 @@
         "Sword Arm of Dragon", "Sword Arm of Dragon", "Sword Arm of Dragon",
         "Megazowler", "Megazowler",
         "Uraby", "Uraby", "Uraby",
-        "Mammoth Graveyard", "Mammoth Graveyard", "Mammoth Graveyard",
         "Crawling Dragon", "Crawling Dragon", "Crawling Dragon",
-        "Two-Mouth Darkruler", "Two-Mouth Darkruler",
         "Mad Sword Beast", "Mad Sword Beast",
+        "Hyper Hammerhead", "Hyper Hammerhead",
         "Serpent Night Dragon", "Serpent Night Dragon",
-        "Gilasaurus",
+        "Black Tyranno",
         "Dragon Treasure", "Dragon Treasure", "Dragon Treasure",
+        "Wasteland",
         "Horn of the Unicorn", "Horn of the Unicorn",
         "Dark Hole", "Fissure", "Fissure",
         "Monster Reborn", "Pot of Greed", "Raigeki", "Change of Heart",
-        "Trap Hole", "Trap Hole", "Mirror Force",
+        "Trap Hole", "Trap Hole", "Mirror Force", "Sakuretsu Armor", "Call of the Haunted",
         "Swords of Revealing Light",
       ],
       extra: [],
@@ -4401,19 +4405,17 @@
         "Harpie Lady", "Harpie Lady", "Harpie Lady",
         "Cyber Harpie Lady", "Cyber Harpie Lady", "Cyber Harpie Lady",
         "Harpie Lady Sisters", "Harpie Lady Sisters",
-        "Skull Red Bird", "Skull Red Bird", "Skull Red Bird",
+        "Skull Red Bird", "Skull Red Bird",
         "Sky Scout", "Sky Scout", "Sky Scout",
-        "Peacock", "Peacock",
-        "Blue-Winged Crown", "Blue-Winged Crown",
-        "Tyhone", "Tyhone",
-        "Winged Dragon, Guardian of the Fortress #1", "Winged Dragon, Guardian of the Fortress #1",
-        "Amazoness Swords Woman", "Amazoness Fighter",
+        "Peacock",
+        "Blue-Winged Crown",
+        "Amazoness Swords Woman", "Amazoness Swords Woman", "Amazoness Fighter",
         "Elegant Egotist", "Elegant Egotist", "Elegant Egotist",
-        "Harpie's Feather Duster",
+        "Harpie's Feather Duster", "Mountain", "Book of Moon",
         "Dark Hole", "Monster Reborn", "Pot of Greed", "Raigeki",
-        "Fissure", "Fissure", "Swords of Revealing Light",
-        "Trap Hole", "Trap Hole", "Mirror Force",
-        "Change of Heart", "Dragon Treasure",
+        "Fissure", "Fissure", "Swords of Revealing Light", "Change of Heart",
+        "Trap Hole", "Trap Hole", "Mirror Force", "Sakuretsu Armor",
+        "Amazoness Archers", "Gravity Bind", "Magic Cylinder", "Waboku",
       ],
       extra: [],
     },
@@ -4422,24 +4424,23 @@
       taunt: "American machines. This Slot Machine does not miss.",
       main: [
         "Barrel Dragon", "Barrel Dragon",
-        "Slot Machine", "Slot Machine",
+        "Slot Machine",
         "Launcher Spider", "Launcher Spider",
         "Robotic Knight", "Robotic Knight", "Robotic Knight",
         "Steel Ogre Grotto #2", "Steel Ogre Grotto #2",
-        "Steel Ogre Grotto #1", "Steel Ogre Grotto #1",
+        "Steel Ogre Grotto #1",
         "Gadget Soldier", "Gadget Soldier",
         "Spikebot", "Spikebot",
-        "Guardian of the Throne Room", "Guardian of the Throne Room",
+        "Reflect Bounder", "Reflect Bounder",
         "Overdrive", "Overdrive",
         "Ground Attacker Bugroth", "Ground Attacker Bugroth",
-        "Mechanical Snail", "Mechanical Snail",
-        "Cyber Falcon",
+        "Guardian of the Throne Room",
         "7 Completed", "7 Completed",
         "Machine Conversion Factory", "Machine Conversion Factory",
-        "Dark Hole", "Raigeki", "Fissure",
-        "Monster Reborn", "Pot of Greed",
-        "Trap Hole", "Trap Hole", "Mirror Force",
-        "Swords of Revealing Light", "Change of Heart",
+        "Dark Hole", "Raigeki", "Fissure", "Book of Moon",
+        "Monster Reborn", "Pot of Greed", "Change of Heart",
+        "Trap Hole", "Trap Hole", "Mirror Force", "Sakuretsu Armor",
+        "Call of the Haunted", "Magic Cylinder", "Ring of Destruction",
       ],
       extra: [],
     },
@@ -4448,22 +4449,23 @@
       taunt: "In my castle of darkness, you will not see the end coming.",
       main: [
         "Castle of Dark Illusions", "Castle of Dark Illusions",
-        "King of Yamimakai", "King of Yamimakai", "King of Yamimakai",
+        "King of Yamimakai", "King of Yamimakai",
         "Summoned Skull", "Summoned Skull",
         "Beast of Talwar", "Beast of Talwar",
         "The Earl of Demise", "The Earl of Demise",
-        "Ryu-Kishin Powered", "Ryu-Kishin Powered", "Ryu-Kishin Powered",
+        "Ryu-Kishin Powered", "Ryu-Kishin Powered",
         "Whiptail Crow", "Whiptail Crow",
-        "Man-Eating Treasure Chest", "Man-Eating Treasure Chest",
-        "Feral Imp", "Feral Imp",
-        "Headless Knight", "Headless Knight",
-        "Melchid the Four-Face Beast", "Melchid the Four-Face Beast",
-        "Trial of Nightmare", "Trial of Nightmare",
-        "Malevolent Nuzzler", "Malevolent Nuzzler", "Malevolent Nuzzler",
-        "Dark Hole", "Raigeki", "Fissure", "Fissure",
+        "Newdoria", "Newdoria",
+        "Mystic Tomato", "Mystic Tomato",
+        "Sangan", "Man-Eater Bug",
+        "Malevolent Nuzzler", "Malevolent Nuzzler",
+        "Yami", "Book of Moon",
+        "Dark Hole", "Raigeki", "Fissure",
         "Monster Reborn", "Pot of Greed", "Change of Heart",
         "Swords of Revealing Light",
-        "Trap Hole", "Trap Hole", "Mirror Force",
+        "Trap Hole", "Trap Hole", "Mirror Force", "Nightmare Wheel",
+        "Spellbinding Circle", "Call of the Haunted", "Sakuretsu Armor",
+        "Gravity Bind", "Ceasefire",
       ],
       extra: [],
     },
@@ -4511,14 +4513,15 @@
       outroWin: "Joey: \"You earned it. Don't let Kaiba hear I lost Red-Eyes.\"",
       outroLoss: "Joey: \"Red-Eyes stays with me. Bring a stronger deck.\"",
       main: cityPile([
-        ["Red-Eyes Black Dragon", 2], ["Time Wizard", 2], ["Baby Dragon", 3],
-        ["Gearfried the Iron Knight", 2], ["Zombyra the Dark", 1], ["Celtic Guardian", 3],
-        ["Axe Raider", 2], ["Kojikocy", 2], ["Masaki the Legendary Swordsman", 2],
-        ["Flame Manipulator", 2], ["Swordsman of Landstar", 2], ["Beaver Warrior", 2],
-        ["Hitotsu-Me Giant", 1],
+        ["Red-Eyes Black Dragon", 2], ["Time Wizard", 2], ["Baby Dragon", 2],
+        ["Gearfried the Iron Knight", 2], ["Panther Warrior", 1], ["Celtic Guardian", 2],
+        ["Axe Raider", 2], ["Alligator's Sword", 2], ["Masaki the Legendary Swordsman", 2],
+        ["Flame Manipulator", 2], ["Penguin Soldier", 1],
         ["Polymerization", 2], ["Sogen", 1], ["Legendary Sword", 2], ["Shield & Sword", 1],
+        ["The A. Forces", 1], ["Reinforcement of the Army", 1], ["Scapegoat", 1],
         ["Monster Reborn", 1], ["Pot of Greed", 1], ["Dark Hole", 1], ["Fissure", 1],
-        ["Horn of the Unicorn", 1], ["Trap Hole", 2], ["Mirror Force", 1],
+        ["Horn of the Unicorn", 1],
+        ["Trap Hole", 2], ["Mirror Force", 1], ["Waboku", 1], ["Sakuretsu Armor", 1], ["Just Desserts", 1],
       ]),
       extra: ["Flame Swordsman", "Flame Swordsman", "Thousand Dragon", "Thousand Dragon"],
     },
@@ -4529,13 +4532,16 @@
       outroWin: "Kaiba: \"Hmph. Take the dragon. The finals will not be this kind.\"",
       outroLoss: "Kaiba: \"As expected. Come back when you can keep up.\"",
       main: cityPile([
-        ["Blue-Eyes White Dragon", 3], ["Saggi the Dark Clown", 2], ["Hitotsu-Me Giant", 2],
-        ["Battle Ox", 2], ["La Jinn the Mystical Genie of the Lamp", 2], ["Judge Man", 2],
-        ["Rude Kaiser", 2], ["Mystic Horseman", 2], ["Lesser Dragon", 2], ["Koumori Dragon", 2],
-        ["Swordstalker", 1], ["Dark Titan of Terror", 1],
-        ["Polymerization", 2], ["Dragon Treasure", 3], ["Mountain", 1], ["Raigeki", 1],
-        ["Dark Hole", 1], ["Monster Reborn", 1], ["Pot of Greed", 1], ["Fissure", 2],
-        ["Change of Heart", 1], ["Trap Hole", 2], ["Mirror Force", 1], ["Horn of the Unicorn", 1],
+        ["Blue-Eyes White Dragon", 3], ["Lord of D.", 2], ["Luster Dragon #2", 1],
+        ["Spear Dragon", 2], ["Twin-Headed Behemoth", 1],
+        ["Battle Ox", 2], ["Mystic Horseman", 2], ["La Jinn the Mystical Genie of the Lamp", 2],
+        ["Judge Man", 2], ["Rude Kaiser", 2], ["Swordstalker", 1],
+        ["Polymerization", 2], ["The Flute of Summoning Dragon", 1], ["Dragon Treasure", 2],
+        ["Mountain", 1], ["Smashing Ground", 1], ["Raigeki", 1], ["Dark Hole", 1],
+        ["Monster Reborn", 1], ["Pot of Greed", 1], ["Fissure", 1], ["Change of Heart", 1],
+        ["Horn of the Unicorn", 1],
+        ["Mirror Force", 1], ["Trap Hole", 2], ["Call of the Haunted", 1],
+        ["Sakuretsu Armor", 1], ["Magic Cylinder", 1],
       ]),
       extra: ["Blue-Eyes Ultimate Dragon", "Rabid Horseman"],
     },
@@ -4547,13 +4553,14 @@
       outroLoss: "Mai: \"Harpie Lady does not lose twice. Remember that.\"",
       main: cityPile([
         ["Harpie Lady", 3], ["Cyber Harpie Lady", 3], ["Harpie Lady Sisters", 2],
-        ["Skull Red Bird", 3], ["Sky Scout", 3], ["Peacock", 2], ["Blue-Winged Crown", 2],
-        ["Tyhone", 2], ["Winged Dragon, Guardian of the Fortress #1", 2],
-        ["Amazoness Swords Woman", 1], ["Amazoness Fighter", 1],
-        ["Elegant Egotist", 3], ["Harpie's Feather Duster", 1], ["Mountain", 1],
+        ["Sky Scout", 2], ["Blue-Winged Crown", 1], ["Skull Red Bird", 1], ["Peacock", 1],
+        ["Amazoness Swords Woman", 2], ["Amazoness Fighter", 1],
+        ["Elegant Egotist", 3], ["Harpie's Feather Duster", 1], ["Mountain", 1], ["Book of Moon", 1],
         ["Dark Hole", 1], ["Monster Reborn", 1], ["Pot of Greed", 1], ["Raigeki", 1],
-        ["Fissure", 2], ["Swords of Revealing Light", 1], ["Trap Hole", 2], ["Mirror Force", 1],
-        ["Change of Heart", 1],
+        ["Fissure", 1], ["Swords of Revealing Light", 1], ["Change of Heart", 1], ["De-Spell", 1],
+        ["Trap Hole", 2], ["Mirror Force", 1], ["Sakuretsu Armor", 1], ["Amazoness Archers", 1],
+        ["Magic Cylinder", 1], ["Gravity Bind", 1], ["Call of the Haunted", 1],
+        ["Waboku", 1], ["Spellbinding Circle", 1],
       ]),
       extra: [],
     },
@@ -4665,24 +4672,27 @@
     },
   };
 
-  function copyCityDeck(id) {
-    const src = CITY_ROSTER[id];
-    return src ? src.main.slice() : [];
-  }
-
   (function addBlimpRoster() {
     const mai = CITY_ROSTER["city-mai"];
     const joey = CITY_ROSTER["city-joey"];
-    const kaibaMain = copyCityDeck("city-kaiba");
-    const drop = kaibaMain.indexOf("Lesser Dragon");
-    if (drop >= 0) kaibaMain[drop] = "Obelisk the Tormentor";
     CITY_ROSTER["blimp-mai"] = {
       id: "blimp-mai", name: "Mai", ace: mai.ace, arena: "mai",
       home: "", featured: false, diff: 5, wager: mai.wager,
       intro: "The blimp is my stage. The Harpies do not miss twice.",
       outroWin: "Mai: \"Take the win. Marik is still above both of us.\"",
       outroLoss: "Mai: \"Pretty cards. The bracket stays with me.\"",
-      main: mai.main.slice(), extra: (mai.extra || []).slice(),
+      main: cityPile([
+        ["Harpie Lady", 3], ["Cyber Harpie Lady", 3], ["Harpie Lady Sisters", 2],
+        ["Sky Scout", 2], ["Amazoness Swords Woman", 2], ["Amazoness Fighter", 1],
+        ["Blue-Winged Crown", 1], ["Peacock", 1], ["Skull Red Bird", 1],
+        ["Elegant Egotist", 3], ["Harpie's Feather Duster", 1], ["Mountain", 1], ["Book of Moon", 1],
+        ["Dark Hole", 1], ["Monster Reborn", 1], ["Pot of Greed", 1], ["Raigeki", 1],
+        ["Fissure", 1], ["Swords of Revealing Light", 1], ["Change of Heart", 1],
+        ["Trap Hole", 1], ["Mirror Force", 1], ["Sakuretsu Armor", 2], ["Amazoness Archers", 1],
+        ["Magic Cylinder", 1], ["Gravity Bind", 1], ["Call of the Haunted", 1],
+        ["Waboku", 1], ["Magic Jammer", 1], ["Spellbinding Circle", 1],
+      ]),
+      extra: [],
     };
     CITY_ROSTER["blimp-joey"] = {
       id: "blimp-joey", name: "Joey", ace: joey.ace, arena: "joey",
@@ -4690,7 +4700,18 @@
       intro: "No street, no ante. Just Red-Eyes and the bracket, pal.",
       outroWin: "Joey: \"You got me. Kaiba is gonna hate this.\"",
       outroLoss: "Joey: \"Time Wizard called it. Try the bracket again.\"",
-      main: joey.main.slice(), extra: (joey.extra || []).slice(),
+      main: cityPile([
+        ["Red-Eyes Black Dragon", 2], ["Time Wizard", 2], ["Baby Dragon", 2],
+        ["Gearfried the Iron Knight", 2], ["Panther Warrior", 2], ["Axe Raider", 2],
+        ["Alligator's Sword", 1], ["Masaki the Legendary Swordsman", 1], ["Flame Manipulator", 1],
+        ["Celtic Guardian", 1], ["Exiled Force", 1], ["Marauding Captain", 1], ["Penguin Soldier", 1],
+        ["Polymerization", 2], ["Sogen", 1], ["The A. Forces", 1], ["Reinforcement of the Army", 1],
+        ["Shield & Sword", 1], ["Legendary Sword", 1], ["Scapegoat", 1], ["Book of Moon", 1],
+        ["Monster Reborn", 1], ["Pot of Greed", 1], ["Dark Hole", 1], ["Fissure", 1], ["Horn of the Unicorn", 1],
+        ["Mirror Force", 1], ["Trap Hole", 1], ["Sakuretsu Armor", 1], ["Magic Cylinder", 1],
+        ["Call of the Haunted", 1], ["Just Desserts", 1], ["Waboku", 1],
+      ]),
+      extra: (joey.extra || []).slice(),
     };
     CITY_ROSTER["blimp-odion"] = {
       id: "blimp-odion", name: "Odion", ace: "Castle of Dark Illusions", arena: "odion",
@@ -4699,14 +4720,15 @@
       outroWin: "Odion: \"Slifer leaves with you. My sister will hear of this.\"",
       outroLoss: "Odion: \"The traps hold. Ishizu expected this.\"",
       main: cityPile([
-        ["Mystical Elf", 2], ["Poison Mummy", 1], ["Giant Soldier of Stone", 3], ["Gemini Elf", 2],
+        ["Mystical Elf", 2], ["Poison Mummy", 2], ["Giant Soldier of Stone", 2], ["Gemini Elf", 2],
         ["La Jinn the Mystical Genie of the Lamp", 2], ["Sangan", 1], ["Man-Eater Bug", 2],
-        ["Magician of Faith", 2], ["Castle of Dark Illusions", 1], ["Summoned Skull", 1],
-        ["The Fiend Megacyber", 1],
+        ["Magician of Faith", 2], ["Mask of Darkness", 1], ["Castle of Dark Illusions", 1],
+        ["Summoned Skull", 1], ["The Fiend Megacyber", 1],
         ["Pot of Greed", 1], ["Monster Reborn", 1], ["Dark Hole", 1], ["Book of Moon", 1],
         ["Raigeki", 1], ["Swords of Revealing Light", 1], ["Yami", 1], ["Malevolent Nuzzler", 1],
-        ["Mirror Force", 1], ["Trap Hole", 3], ["Call of the Haunted", 2], ["Magic Cylinder", 2],
-        ["Spellbinding Circle", 2], ["Gravity Bind", 2], ["Ceasefire", 1], ["Jar of Greed", 1],
+        ["Mirror Force", 1], ["Trap Hole", 2], ["Call of the Haunted", 2], ["Magic Cylinder", 2],
+        ["Nightmare Wheel", 1], ["Spellbinding Circle", 1], ["Gravity Bind", 2],
+        ["Ceasefire", 1], ["Jar of Greed", 1],
       ]),
       extra: [],
     };
@@ -4716,7 +4738,18 @@
       intro: "This is my blimp. Obelisk ends anyone who reaches me.",
       outroWin: "Kaiba: \"Take Obelisk. Marik is the only duel left that matters.\"",
       outroLoss: "Kaiba: \"Obelisk stays. The final is not for you.\"",
-      main: kaibaMain,
+      main: cityPile([
+        ["Blue-Eyes White Dragon", 3], ["Obelisk the Tormentor", 1], ["Lord of D.", 2],
+        ["Luster Dragon #2", 2], ["Spear Dragon", 2], ["Twin-Headed Behemoth", 2],
+        ["Battle Ox", 2], ["Mystic Horseman", 2], ["Judge Man", 1], ["Rude Kaiser", 2],
+        ["Kaiser Glider", 1],
+        ["The Flute of Summoning Dragon", 1], ["Polymerization", 2], ["Dragon Treasure", 2],
+        ["Mountain", 1], ["Stamping Destruction", 1], ["Book of Moon", 1],
+        ["Raigeki", 1], ["Dark Hole", 1], ["Monster Reborn", 1], ["Pot of Greed", 1],
+        ["Fissure", 1], ["Change of Heart", 1],
+        ["Mirror Force", 1], ["Trap Hole", 1], ["Sakuretsu Armor", 1],
+        ["Call of the Haunted", 1], ["Magic Cylinder", 1], ["Ring of Destruction", 1],
+      ]),
       extra: (CITY_ROSTER["city-kaiba"].extra || []).slice(),
     };
     CITY_ROSTER["blimp-marik"] = {
@@ -4726,16 +4759,16 @@
       outroWin: "Marik: \"Ra is yours. Do not pretend the card is tame.\"",
       outroLoss: "Marik: \"The pharaoh's heir falls. Ra remains with me.\"",
       main: cityPile([
-        ["The Winged Dragon of Ra", 1], ["Summoned Skull", 1],
+        ["The Winged Dragon of Ra", 1], ["Summoned Skull", 2], ["Dark Ruler Ha Des", 1],
         ["La Jinn the Mystical Genie of the Lamp", 3], ["Gemini Elf", 2],
-        ["Dark Titan of Terror", 2], ["The Fiend Megacyber", 2], ["Cannon Soldier", 2],
-        ["Sangan", 1], ["Witch of the Black Forest", 1], ["Man-Eater Bug", 2],
-        ["Magician of Faith", 1], ["Cyber Jar", 1], ["Skull Servant", 2], ["Lava Golem", 1],
+        ["The Fiend Megacyber", 2], ["Newdoria", 2], ["Mystic Tomato", 2],
+        ["Sangan", 1], ["Witch of the Black Forest", 1], ["Man-Eater Bug", 1],
+        ["Magician of Faith", 1], ["Mask of Darkness", 1], ["Cyber Jar", 1], ["Lava Golem", 1],
         ["Pot of Greed", 1], ["Monster Reborn", 1], ["Dark Hole", 1], ["Raigeki", 1],
-        ["Fissure", 1], ["Change of Heart", 1], ["Upstart Goblin", 2], ["Yami", 1],
+        ["Fissure", 1], ["Change of Heart", 1], ["Upstart Goblin", 1], ["Yami", 1],
         ["Malevolent Nuzzler", 1],
-        ["Mirror Force", 1], ["Magic Cylinder", 1], ["Call of the Haunted", 1],
-        ["Trap Hole", 1], ["Nightmare Wheel", 1], ["Ceasefire", 1], ["Spellbinding Circle", 1], ["Jar of Greed", 1],
+        ["Nightmare Wheel", 2], ["Mirror Force", 1], ["Magic Cylinder", 1], ["Call of the Haunted", 1],
+        ["Trap Hole", 1], ["Spellbinding Circle", 1], ["Ceasefire", 1], ["Jar of Greed", 1],
       ]),
       extra: [],
     };
@@ -9831,6 +9864,9 @@
 
   async function summonDragonsFromHand(owner, max) {
     let left = Math.min(max, openMonsterZones(owner));
+    if (owner === state.ai && playLevel() >= 1 && state.intel && state.intel.wipe) {
+      left = Math.min(left, Math.max(0, pegasusFloodCap() - occupied(owner.monsters).length));
+    }
     const summoned = [];
     while (left > 0 && state && !state.winner) {
       const dragons = handDragons(owner);
@@ -13346,7 +13382,10 @@
     const smash = spellUid(ai, "Smashing Ground");
     if (smash) {
       const rows = highestDefMonster(state.player);
-      if (rows.length && rows[0].def >= 1500) await activateIoc(ai, smash);
+      const need = playLevel() >= 1 ? 1800 : 1500;
+      const top = rows.length ? rows[0].def : 0;
+      const real = playLevel() < 1 || top >= ourBestAtk(ai) || top >= ai.lp;
+      if (rows.length && top >= need && real) await activateIoc(ai, smash);
     }
     if (!state || state.winner) return;
     const names = Object.keys(CHAOS_KIND);
@@ -14922,7 +14961,7 @@
       await summonLava(ai);
     }
     if (!state || state.winner) return;
-    if (foe.monsters.some((m) => m && m.faceup && getStats(m).atk >= 1800)) await play("Book of Moon");
+    if (foe.monsters.some((m) => m && m.faceup && getStats(m).atk >= 1800 && (playLevel() < 1 || getStats(m).atk > ourBestAtk(ai) || getStats(m).atk >= ai.lp))) await play("Book of Moon");
     if (!state || state.winner) return;
     if (!ai.spells.some((st) => st && st.faceup && isFieldSpell(st)) && (ai.deck || []).some((c) => c && isFieldSpell(c))) await play("Terraforming");
     if (!state || state.winner) return;
@@ -15169,7 +15208,11 @@
     if (!state || state.winner) return;
     if (state.player.spells.some((st) => st && st.faceup && st.ref && st.ref.isSpell)) await play("De-Spell");
     if (!state || state.winner) return;
-    if (lordOnField() && handDragons(ai).length && openMonsterZones(ai) > 0) await play("The Flute of Summoning Dragon");
+    if (lordOnField() && handDragons(ai).length && openMonsterZones(ai) > 0) {
+      const wiped = playLevel() >= 1 && state.intel && state.intel.wipe;
+      const room = wiped ? pegasusFloodCap() - occupied(ai.monsters).length : 2;
+      if (room > 0) await play("The Flute of Summoning Dragon");
+    }
     if (!state || state.winner) return;
     if (ai.lostToGY === state.turnCount && openMonsterZones(ai) > 0) await play("Last Will");
     if (!state || state.winner) return;
@@ -16782,11 +16825,24 @@
     return pegasusMind();
   }
 
-  // 0 keeps the old checklist. 1 is the smarter Pegasus pass.
-  // A later difficulty can return 0, 1, or higher and scale these same decisions.
+  function sharpKey() {
+    if (!state) return "";
+    if (state.tourneyKey === "rival") return state.aiId || "kaiba";
+    if (state.tourneyKey && SHARP_PLAY[state.tourneyKey] != null) return state.tourneyKey;
+    return state.aiId || "";
+  }
+
+  // 0 keeps the old checklist. 1 is the shared smarter pass.
+  // Part 3 can return 0, 1, or higher from the difficulty the player picked.
+  function playLevel() {
+    if (!state || state.mode === "puzzle") return 0;
+    const base = SHARP_PLAY[sharpKey()] || 0;
+    return base;
+  }
+
   function pegasusLevel() {
     if (!pegasusMind()) return 0;
-    return 1;
+    return Math.max(1, playLevel());
   }
 
   function eyeLine(text) {
@@ -16903,7 +16959,7 @@
   }
 
   function scareMirror() {
-    if (pegasusLevel() >= 1 && playerMirrorSet()) return true;
+    if (playLevel() >= 1 && playerMirrorSet()) return true;
     const sets = setBackrowCount(state.player);
     const eyeMirror = pegasusLevel() >= 1 && state.player.hand.some((c) => c.name === "Mirror Force");
     if (!sets && !eyeMirror) return false;
@@ -16918,13 +16974,13 @@
 
   function battleAttackCap() {
     if (!state) return 99;
-    if (pegasusLevel() >= 1 && playerMirrorSet()) return 0;
+    if (playLevel() >= 1 && playerMirrorSet()) return 0;
     if (pegasusLevel() >= 1 && state.player.hand.some((c) => c.name === "Mirror Force")) return 1;
     return scareMirror() ? 1 : 99;
   }
 
   function pegasusFloodCap() {
-    if (pegasusLevel() < 1) return 5;
+    if (playLevel() < 1) return 5;
     if (state.intel && state.intel.wipe) return 1;
     return 5;
   }
@@ -16950,7 +17006,7 @@
   }
 
   function pegasusRemovalOk(ai, spell) {
-    if (pegasusLevel() < 1 || !ai) return null;
+    if (playLevel() < 1 || !ai) return null;
     const pl = state.player;
     let best = 0;
     let real = 0;
@@ -17242,27 +17298,49 @@
 
   function prepareIntel() {
     state.intel = { wipe: "", big: 0, bigName: "" };
-    if (!pegasusEye()) return;
-    const hand = state.player.hand;
-    if (hand.some((c) => c.name === "Dark Hole")) state.intel.wipe = "Dark Hole";
-    else if (hand.some((c) => c.name === "Raigeki")) state.intel.wipe = "Raigeki";
-    let big = null;
-    hand.forEach((c) => {
-      if (!c.ref.isMonster || c.ref.isFusion || !canNormalSummon(c, state.player)) return;
-      const atk = projectedStats(c).atk;
-      if (!big || atk > big.atk) big = { name: c.name, atk: atk };
-    });
-    if (big && big.atk >= 1800) {
-      state.intel.big = big.atk;
-      state.intel.bigName = big.name;
+    if (pegasusEye()) {
+      const hand = state.player.hand;
+      if (hand.some((c) => c.name === "Dark Hole")) state.intel.wipe = "Dark Hole";
+      else if (hand.some((c) => c.name === "Raigeki")) state.intel.wipe = "Raigeki";
+      let big = null;
+      hand.forEach((c) => {
+        if (!c.ref.isMonster || c.ref.isFusion || !canNormalSummon(c, state.player)) return;
+        const atk = projectedStats(c).atk;
+        if (!big || atk > big.atk) big = { name: c.name, atk: atk };
+      });
+      if (big && big.atk >= 1800) {
+        state.intel.big = big.atk;
+        state.intel.bigName = big.name;
+      }
+    }
+    if (!state.intel.wipe && playLevel() >= 1 && state.player.spells.some((st) => st && !st.faceup && st.name === "Torrential Tribute")) {
+      state.intel.wipe = "Torrential Tribute";
     }
   }
 
   function holdForWipe(ai) {
     if (!state.intel || !state.intel.wipe) return false;
+    if (playLevel() < 1) return false;
     if (occupied(ai.monsters).length < 1) return false;
-    eyeLine("I see " + state.intel.wipe + " in your hand.");
+    if (pegasusEye() && state.intel.wipe !== "Torrential Tribute") eyeLine("I see " + state.intel.wipe + " in your hand.");
     return true;
+  }
+
+  function attackIsBadTrade(ai, attacker, target) {
+    if (playLevel() < 1 || !ai || !attacker || !target || !target.faceup || target.position !== "atk") return false;
+    const a = getStats(attacker).atk;
+    const d = getStats(target).atk;
+    if (a > d) return false;
+    if (a < d) return true;
+    if (d >= ai.lp) return false;
+    if (isGod(target) || d >= 2400) return false;
+    return true;
+  }
+
+  function playerLavaWindow() {
+    if (!state || !state.player) return false;
+    const foes = state.player.monsters.filter((m) => m && !isGod(m)).length;
+    return state.player.lp <= 1000 && foes >= 2 && !tributesBlocked();
   }
 
   async function aiTrySimple(ai) {
@@ -17350,7 +17428,10 @@
         if (a > best) best = a;
       });
       const only = occupied(pl.monsters).length === 1;
-      if (best >= (shadow ? 1000 : 1400) || (only && best >= 1000) || best > ourBestAtk(ai)) await cast("Change of Heart");
+      const worthHeart = playLevel() >= 1
+        ? (best >= 1800 || best >= ai.lp || (best > ourBestAtk(ai) && best >= 1500))
+        : (best >= (shadow ? 1000 : 1400) || (only && best >= 1000) || best > ourBestAtk(ai));
+      if (worthHeart) await cast("Change of Heart");
     }
     if (!state || state.winner) return;
       await aiTryStarter(ai);
@@ -17452,8 +17533,8 @@
 
   async function aiEgotist(ai) {
     if (!controlsHarpie(ai) || !state || state.winner) return;
-    if (state.intel && state.intel.wipe && occupied(ai.monsters).length >= 2) {
-      eyeLine("I see " + state.intel.wipe + " in your hand.");
+    if (state.intel && state.intel.wipe && occupied(ai.monsters).length >= (playLevel() >= 1 ? pegasusFloodCap() : 2)) {
+      if (pegasusEye() && state.intel.wipe !== "Torrential Tribute") eyeLine("I see " + state.intel.wipe + " in your hand.");
       return;
     }
     const eg = ai.hand.findIndex((c) => c.name === "Elegant Egotist");
@@ -17626,6 +17707,7 @@
     const prof = aiProfile();
     const a = getStats(m).atk;
     if (isToon(m) && toonPayIsFatal(ai, m)) return -1;
+    if (target && attackIsBadTrade(ai, m, target)) return -1;
     if (!target) {
       if (isToon(m) && (ai.lp <= 500 || (a < 800 && ai.lp <= 1200))) return -1;
       let score = a + 80;
@@ -17654,7 +17736,7 @@
   }
 
   async function braceForMirror(ai) {
-    const holdAll = pegasusLevel() >= 1 && playerMirrorSet();
+    const holdAll = playLevel() >= 1 && playerMirrorSet();
     if (!holdAll && !scareMirror()) return;
     const attackers = [];
     ai.monsters.forEach((m, i) => {
@@ -22461,6 +22543,7 @@
     if (deck.ace) protect[deck.ace] = true;
     (deck.main || []).forEach((name) => { if (isGodName(name)) protect[name] = true; });
     packBonusFor(key || deck.id).forEach((name) => { protect[name] = true; });
+    if ((deck.main || []).indexOf("The Flute of Summoning Dragon") >= 0) protect["Lord of D."] = true;
     const tally = () => countNames(main);
     const monsters = () => main.map((name, i) => ({ name: name, i: i, card: cardDB[name] }))
       .filter((row) => row.card && row.card.isMonster && !row.card.isFusion);
@@ -23854,6 +23937,7 @@
     aiProfile: () => aiProfile(),
     pegasusEye: () => pegasusEye(),
     pegasusLevel: () => pegasusLevel(),
+    playLevel: () => playLevel(),
     pegasusPlan: () => {
       if (!state) return null;
       prepareIntel();
@@ -23872,6 +23956,7 @@
       const already = ai.monsters.some((m) => m && (m.name === "Relinquished" || m.name === "Thousand-Eyes Restrict"));
       return {
         level: pegasusLevel(),
+        play: playLevel(),
         eye: pegasusEye(),
         attackCap: battleAttackCap(),
         floodCap: pegasusFloodCap(),
@@ -23880,6 +23965,8 @@
         raigeki: pegasusRemovalOk(ai, "Raigeki"),
         darkHole: pegasusRemovalOk(ai, "Dark Hole"),
         fissure: pegasusRemovalOk(ai, "Fissure"),
+        badTrade: !!(ai.monsters[0] && state.player.monsters[0] && attackIsBadTrade(ai, ai.monsters[0], state.player.monsters[0])),
+        lavaWindow: playerLavaWindow(),
         shield: pegasusShieldName(ai),
         absorb: absorb,
         ritual: !!(ready && tribute && !already && pegasusRitualOk(ai, tribute)),

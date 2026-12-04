@@ -271,15 +271,15 @@ test("Pegasus deck and decisions", async (t) => {
       failQuiet();
     });
 
-    await t.test("another duelist still uses the old checklist", async () => {
+    await t.test("an early duelist still uses the old checklist", async () => {
       await page.evaluate(() => {
         window.__FAST = true;
         const filler = [];
         for (let i = 0; i < 35; i++) filler.push("Silver Fang");
         window.ClassicDuel.begin(
           { id: "t", name: "You", main: ["Dark Magician"].concat(filler).concat(["Beaver Warrior", "Summoned Skull", "Pot of Greed", "Mirror Force"]), extra: [] },
-          "yugi",
-          { rules: "classic", mode: "tourney", tourneyKey: "yugi" }
+          "weevil",
+          { rules: "classic", mode: "tourney", tourneyKey: "weevil" }
         );
         const st = window.ClassicDuel.getState();
         st.firstTurn = false;
