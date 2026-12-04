@@ -4471,22 +4471,24 @@
       id: "pegasus", name: "Pegasus", ace: "Thousand-Eyes Restrict", field: "Yami", stake: 0,
       taunt: "Welcome to my castle. Let me show you Toon World.",
       main: [
-        "Toon World", "Toon World",
+        "Toon World", "Toon World", "Toon World",
         "Blue-Eyes Toon Dragon", "Blue-Eyes Toon Dragon",
         "Toon Mermaid", "Toon Mermaid", "Toon Mermaid",
         "Toon Summoned Skull", "Toon Summoned Skull",
         "Manga Ryu-Ran", "Manga Ryu-Ran",
-        "Relinquished", "Relinquished",
-        "Thousand-Eyes Idol", "Thousand-Eyes Idol", "Thousand-Eyes Idol",
-        "Illusionist Faceless Mage", "Illusionist Faceless Mage", "Illusionist Faceless Mage",
-        "Dragon Piper", "Dragon Piper",
-        "Ryu-Ran", "Gemini Elf", "Toon Alligator",
+        "Toon Alligator",
+        "Relinquished", "Relinquished", "Relinquished",
+        "Thousand-Eyes Idol",
+        "Gemini Elf", "Gemini Elf",
+        "Ryu-Ran",
         "Black Illusion Ritual", "Black Illusion Ritual",
         "Polymerization", "Polymerization",
         "Dark Hole", "Raigeki", "Monster Reborn", "Pot of Greed",
         "Change of Heart", "Graceful Charity", "Swords of Revealing Light",
-        "Trap Hole", "Waboku", "Mirror Force",
-        "Book of Secret Arts", "Gryphon Wing",
+        "Book of Moon",
+        "Mirror Force", "Sakuretsu Armor", "Sakuretsu Armor",
+        "Magic Cylinder", "Trap Hole", "Waboku",
+        "Gryphon Wing", "Magic Jammer",
       ],
       extra: ["Thousand-Eyes Restrict", "Thousand-Eyes Restrict"],
     },
@@ -16772,8 +16774,19 @@
     return !!(state && state.shadow && state.mode !== "puzzle");
   }
 
+  function pegasusMind() {
+    return !!(state && (state.aiId === "pegasus" || state.tourneyKey === "pegasus"));
+  }
+
   function pegasusEye() {
-    return !!(state && state.tourneyKey === "pegasus");
+    return pegasusMind();
+  }
+
+  // 0 keeps the old checklist. 1 is the smarter Pegasus pass.
+  // A later difficulty can return 0, 1, or higher and scale these same decisions.
+  function pegasusLevel() {
+    if (!pegasusMind()) return 0;
+    return 1;
   }
 
   function eyeLine(text) {
@@ -16884,13 +16897,156 @@
     return prof.trapLove >= 0.6 || prof.diff >= 4;
   }
 
+  function playerMirrorSet() {
+    if (!state || !state.player) return false;
+    return state.player.spells.some((st) => st && !st.faceup && st.name === "Mirror Force");
+  }
+
   function scareMirror() {
+    if (pegasusLevel() >= 1 && playerMirrorSet()) return true;
     const sets = setBackrowCount(state.player);
-    if (!sets) return false;
-    if (pegasusEye()) return !state.player.hand.some((c) => c.name === "Mirror Force");
+    const eyeMirror = pegasusLevel() >= 1 && state.player.hand.some((c) => c.name === "Mirror Force");
+    if (!sets && !eyeMirror) return false;
+    if (pegasusEye()) {
+      if (pegasusLevel() >= 1 && (playerMirrorSet() || eyeMirror)) return true;
+      return !state.player.hand.some((c) => c.name === "Mirror Force");
+    }
     const prof = aiProfile();
     if (prof.aggression >= 0.9 && prof.diff <= 2) return false;
     return prof.diff >= 3 || prof.trapLove >= 0.7;
+  }
+
+  function battleAttackCap() {
+    if (!state) return 99;
+    if (pegasusLevel() >= 1 && playerMirrorSet()) return 0;
+    if (pegasusLevel() >= 1 && state.player.hand.some((c) => c.name === "Mirror Force")) return 1;
+    return scareMirror() ? 1 : 99;
+  }
+
+  function pegasusFloodCap() {
+    if (pegasusLevel() < 1) return 5;
+    if (state.intel && state.intel.wipe) return 1;
+    return 5;
+  }
+
+  function incomingSwing(owner) {
+    let n = 0;
+    if (!owner) return 0;
+    owner.monsters.forEach((m) => {
+      if (m && m.faceup && m.position === "atk") n += getStats(m).atk;
+    });
+    return n;
+  }
+
+  function toonPayIsFatal(ai, monster) {
+    if (pegasusLevel() < 1 || !isToon(monster) || !ai) return false;
+    if (ai.lp <= 500) return true;
+    const after = ai.lp - 500;
+    const pl = state.player;
+    const atk = getStats(monster).atk;
+    if (canDirectAttack(monster, pl) && atk >= pl.lp) return false;
+    const danger = Math.max(incomingSwing(pl), knownThreat(pl).atk);
+    return danger > 0 && after <= danger;
+  }
+
+  function pegasusRemovalOk(ai, spell) {
+    if (pegasusLevel() < 1 || !ai) return null;
+    const pl = state.player;
+    let best = 0;
+    let real = 0;
+    let bodies = 0;
+    let incoming = 0;
+    pl.monsters.forEach((m) => {
+      if (!m || isGod(m)) return;
+      bodies++;
+      if (!m.faceup) return;
+      const s = getStats(m);
+      const shown = m.position === "def" ? s.def : s.atk;
+      if (shown > best) best = shown;
+      if (m.position === "atk") incoming += s.atk;
+      if (Math.max(s.atk, s.def) >= 1500) real++;
+    });
+    const our = ourBestAtk(ai);
+    if (spell === "Raigeki") {
+      if (!bodies) return false;
+      if (incoming >= ai.lp && incoming >= 1500) return true;
+      if (best >= 1800 && best > our) return true;
+      if (real >= 2) return true;
+      return false;
+    }
+    if (spell === "Dark Hole") {
+      if (!bodies) return false;
+      if (best < 1700 && incoming < ai.lp) return false;
+      const us = sidePower(ai);
+      const them = sidePower(pl);
+      if (us.n >= 2 && best < 2400) return false;
+      if (hasToonWorld(ai) && us.n >= 1 && incoming < ai.lp && best <= our + 300) return false;
+      return best > our && them.power > us.power + 400;
+    }
+    if (spell === "Fissure") {
+      const fi = fissureIndex(pl);
+      if (fi < 0) return false;
+      const tm = pl.monsters[fi];
+      if (!tm.faceup) return our < 1400 && occupied(pl.monsters).length === 1;
+      const val = tm.position === "def" ? getStats(tm).def : getStats(tm).atk;
+      if (val < 1500) return false;
+      return val > our || (occupied(pl.monsters).length === 1 && val >= 1800);
+    }
+    return null;
+  }
+
+  function pegasusShieldName(ai) {
+    if (!ai || pegasusLevel() < 1) return "";
+    const cares = hasToonWorld(ai) || ai.hand.some((c) => c.name === "Toon World");
+    if (!cares) return "";
+    const names = ["Magic Jammer", "Gryphon Wing"];
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i];
+      if (ai.spells.some((st) => st && st.name === name)) continue;
+      if (ai.hand.some((c) => c.name === name)) return name;
+    }
+    return "";
+  }
+
+  function absorbWins(ai, host, target) {
+    if (!host || !target || isGod(target) || !target.faceup) return false;
+    const atk = target.ref.atk || 0;
+    const equipped = findAbsorb(host);
+    const have = equipped ? (equipped.absorbAtk || 0) : 0;
+    if (atk <= have) return false;
+    if (have === 0) return atk >= 1400;
+    return atk >= have + 400;
+  }
+
+  function ritualTributeUid(ai) {
+    const face = ai.monsters.find((m) => m && m.name === "Illusionist Faceless Mage");
+    if (face) return face.uid;
+    const handFace = ai.hand.find((c) => c.name === "Illusionist Faceless Mage");
+    if (handFace) return handFace.uid;
+    const others = ai.hand.filter((c) => c.ref.isMonster && !c.ref.isFusion && c.name !== "Relinquished" && c.name !== "Thousand-Eyes Idol" && !isToon(c) && (c.ref.level || 0) >= 1);
+    others.sort((a, b) => (a.ref.atk || 0) - (b.ref.atk || 0));
+    if (others.length) return others[0].uid;
+    const field = ai.monsters.find((m) => m && m.name !== "Thousand-Eyes Idol" && !isToon(m));
+    return field ? field.uid : null;
+  }
+
+  function pegasusRitualOk(ai, tributeUid) {
+    if (pegasusLevel() < 1) return true;
+    const field = ai.monsters.find((m) => m && m.uid === tributeUid);
+    const hand = ai.hand.find((c) => c && c.uid === tributeUid);
+    const card = field || hand;
+    if (!card) return false;
+    const tributeAtk = field && field.faceup !== false ? getStats(field).atk : (card.ref.atk || 0);
+    let best = 0;
+    let face = false;
+    state.player.monsters.forEach((m) => {
+      if (!m || !m.faceup || isGod(m)) return;
+      face = true;
+      const a = m.ref.atk || 0;
+      if (a > best) best = a;
+    });
+    if (!face) return false;
+    return best >= 1400 && best + 200 >= tributeAtk;
   }
 
   function aiShouldTrapHole(m) {
@@ -17154,16 +17310,20 @@
     let them = sidePower(pl);
     const handBestNow = handMonsters(ai).reduce((m, x) => Math.max(m, projectedStats(x.c).atk), 0);
     const reach = Math.max(ourBestAtk(ai), handBestNow);
-    if (them.n >= 1 && (them.best > reach + (shadow ? 0 : 100) || (them.n >= 2 && them.power > reach + (shadow ? 80 : 300)))) await cast("Raigeki");
+    const pegRaigeki = pegasusRemovalOk(ai, "Raigeki");
+    if (pegRaigeki === true || (pegRaigeki === null && them.n >= 1 && (them.best > reach + (shadow ? 0 : 100) || (them.n >= 2 && them.power > reach + (shadow ? 80 : 300))))) await cast("Raigeki");
     if (!state || state.winner) return;
     them = sidePower(pl);
     const us = sidePower(ai);
-    if (them.n >= 1 && them.best > ourBestAtk(ai) && (shadow || them.power > us.power + 700) && (us.n <= 1 || them.power > us.power * (shadow ? 1.12 : 1.35))) {
+    const pegHole = pegasusRemovalOk(ai, "Dark Hole");
+    if (pegHole === true || (pegHole === null && them.n >= 1 && them.best > ourBestAtk(ai) && (shadow || them.power > us.power + 700) && (us.n <= 1 || them.power > us.power * (shadow ? 1.12 : 1.35)))) {
       await cast("Dark Hole");
     }
     if (!state || state.winner) return;
     const fi = fissureIndex(pl);
-    if (fi >= 0) {
+    const pegFissure = pegasusRemovalOk(ai, "Fissure");
+    if (pegFissure === true) await cast("Fissure");
+    else if (pegFissure === null && fi >= 0) {
       const tm = pl.monsters[fi];
       const wall = tm.faceup ? (tm.position === "def" ? getStats(tm).def : getStats(tm).atk) : 1600;
       const clears = occupied(pl.monsters).length === 1 && ourBestAtk(ai) >= 1000;
@@ -17421,8 +17581,13 @@
   async function aiSetBackrow(ai) {
     const prof = aiProfile();
     const shadow = shadowMind();
-    const maxSets = shadow ? 3 : (prof.trapLove >= 0.85 ? 2 : 1);
-    const order = ["Mirror Force", "Sakuretsu Armor", "Gravity Bind", "Magic Cylinder", "Tornado Wall", "Spellbinding Circle", "Magical Hats", "Trap Hole", "Waboku", "Just Desserts", "Reinforcements", "Castle Walls", "Call of the Haunted", "Backup Soldier", "Jar of Greed", "Gryphon Wing"];
+    let maxSets = shadow ? 3 : (prof.trapLove >= 0.85 ? 2 : 1);
+    let order = ["Mirror Force", "Sakuretsu Armor", "Gravity Bind", "Magic Cylinder", "Tornado Wall", "Spellbinding Circle", "Magical Hats", "Trap Hole", "Waboku", "Just Desserts", "Reinforcements", "Castle Walls", "Call of the Haunted", "Backup Soldier", "Jar of Greed", "Gryphon Wing"];
+    if (pegasusLevel() >= 1) {
+      maxSets = Math.max(maxSets, 2);
+      const shield = pegasusShieldName(ai);
+      if (shield) order = [shield].concat(order);
+    }
     let sets = 0;
     for (let i = 0; i < order.length && sets < maxSets; i++) {
       if (firstEmpty(ai.spells) < 0) break;
@@ -17460,6 +17625,7 @@
   function scoreAttack(ai, m, target) {
     const prof = aiProfile();
     const a = getStats(m).atk;
+    if (isToon(m) && toonPayIsFatal(ai, m)) return -1;
     if (!target) {
       if (isToon(m) && (ai.lp <= 500 || (a < 800 && ai.lp <= 1200))) return -1;
       let score = a + 80;
@@ -17488,17 +17654,20 @@
   }
 
   async function braceForMirror(ai) {
-    if (!scareMirror()) return;
+    const holdAll = pegasusLevel() >= 1 && playerMirrorSet();
+    if (!holdAll && !scareMirror()) return;
     const attackers = [];
     ai.monsters.forEach((m, i) => {
       if (!m || !m.faceup || m.position !== "atk") return;
       if (ai.summonedThisTurn.has(m.uid) || ai.positionChanged.has(m.uid) || terLocks(m)) return;
       attackers.push(i);
     });
-    if (attackers.length < 2) return;
+    if (!attackers.length) return;
+    if (!holdAll && attackers.length < 2) return;
     attackers.sort((a, b) => getStats(ai.monsters[b]).atk - getStats(ai.monsters[a]).atk);
     let tucked = -1;
-    for (let n = 1; n < attackers.length; n++) {
+    const start = holdAll ? 0 : 1;
+    for (let n = start; n < attackers.length; n++) {
       const i = attackers[n];
       const m = ai.monsters[i];
       m.position = "def";
@@ -17571,12 +17740,13 @@
       return;
     }
     const directReady = ai.monsters.some((m) => m && m.faceup && m.position === "atk" && canDirectAttack(m, pl));
-    if (pegasusEye() && directReady && pl.hand.some((c) => c.name === "Kuriboh")) eyeLine("I see Kuriboh in your hand.");
+    if (pegasusLevel() >= 1 && playerMirrorSet()) eyeLine("Mirror Force is set. I will not attack.");
+    else if (pegasusEye() && directReady && pl.hand.some((c) => c.name === "Kuriboh")) eyeLine("I see Kuriboh in your hand.");
     else if (pegasusEye() && pl.hand.some((c) => c.name === "Mirror Force") && setBackrowCount(pl) === 0) {
       eyeLine("Your Mirror Force is still in your hand.");
     }
     let swings = 0;
-    const scared = scareMirror();
+    const cap = battleAttackCap();
     while (state && !state.winner && !state.battleOver) {
       let best = null;
       for (let i = 0; i < ZONES; i++) {
@@ -17591,7 +17761,7 @@
           continue;
         }
         if (terLocks(m) || insectBarrierBlocks(m, pl)) continue;
-        if (isToon(m) && (ai.summonedThisTurn.has(m.uid) || ai.lp <= 500)) continue;
+        if (isToon(m) && (ai.summonedThisTurn.has(m.uid) || ai.lp <= 500 || toonPayIsFatal(ai, m))) continue;
         if (m.name === "Panther Warrior") {
           const ti = weakestIndex(ai, i, ["Baby Dragon", "Time Wizard", "Petit Moth"]);
           if (ti < 0) continue;
@@ -17615,7 +17785,7 @@
         if (choice && (!best || choice.score > best.score)) best = { i: i, choice: choice };
       }
       if (!best) break;
-      if (scared && swings >= 1) break;
+      if (swings >= cap) break;
       const atkUid = ai.monsters[best.i].uid;
       await aiGlance("ai", "m", best.i);
       if (!state || state.winner) return;
@@ -19915,23 +20085,8 @@
     const spell = ai.hand.find((c) => c.name === "Black Illusion Ritual");
     const rel = ai.hand.find((c) => c.name === "Relinquished");
     if (!spell || !rel) return;
-    let tribute = null;
-    const face = ai.monsters.find((m) => m && m.name === "Illusionist Faceless Mage");
-    if (face) tribute = face.uid;
-    else {
-      const handFace = ai.hand.find((c) => c.name === "Illusionist Faceless Mage");
-      if (handFace) tribute = handFace.uid;
-      else {
-        const others = ai.hand.filter((c) => c.ref.isMonster && !c.ref.isFusion && c.name !== "Relinquished" && c.name !== "Thousand-Eyes Idol" && !isToon(c) && (c.ref.level || 0) >= 1);
-        others.sort((a, b) => (a.ref.atk || 0) - (b.ref.atk || 0));
-        if (others.length) tribute = others[0].uid;
-        else {
-          const field = ai.monsters.find((m) => m && m.name !== "Thousand-Eyes Idol" && !isToon(m));
-          if (field) tribute = field.uid;
-        }
-      }
-    }
-    if (!tribute) return;
+    const tribute = ritualTributeUid(ai);
+    if (!tribute || !pegasusRitualOk(ai, tribute)) return;
     const onField = ai.monsters.some((m) => m && m.uid === tribute);
     if (!onField && firstEmpty(ai.monsters) < 0) return;
     performRitual(ai, spell.uid, tribute);
@@ -19989,19 +20144,26 @@
       await aiGlance("ai", "st", slot >= 0 ? slot : 0);
     }
     if (!state || state.winner) return;
-    if (hasToonWorld(ai) && !(state.intel && state.intel.wipe)) {
-      const toons = ai.hand.map((c, i) => ({ c: c, i: i })).filter((x) => isToon(x.c));
-      toons.sort((a, b) => projectedStats(b.c).atk - projectedStats(a.c).atk);
-      for (let t = 0; t < toons.length; t++) {
-        const hi = ai.hand.findIndex((c) => c.uid === toons[t].c.uid);
-        if (hi >= 0 && summonToon(ai, hi)) {
-          const slot = ai.monsters.findIndex((m) => m && m.uid === toons[t].c.uid);
-          if (slot >= 0) await aiGlance("ai", "m", slot);
+    if (hasToonWorld(ai)) {
+      const wipe = state.intel && state.intel.wipe;
+      const smart = pegasusLevel() >= 1;
+      if (wipe && !smart) {
+        eyeLine("I see " + state.intel.wipe + " in your hand.");
+      } else {
+        if (wipe) eyeLine("I see " + wipe + " in your hand.");
+        const cap = pegasusFloodCap();
+        const toons = ai.hand.map((c, i) => ({ c: c, i: i })).filter((x) => isToon(x.c));
+        toons.sort((a, b) => projectedStats(b.c).atk - projectedStats(a.c).atk);
+        for (let t = 0; t < toons.length; t++) {
+          if (smart && occupied(ai.monsters).length >= cap) break;
+          const hi = ai.hand.findIndex((c) => c.uid === toons[t].c.uid);
+          if (hi >= 0 && summonToon(ai, hi)) {
+            const slot = ai.monsters.findIndex((m) => m && m.uid === toons[t].c.uid);
+            if (slot >= 0) await aiGlance("ai", "m", slot);
+          }
+          if (!state || state.winner) return;
         }
-        if (!state || state.winner) return;
       }
-    } else if (hasToonWorld(ai) && state.intel && state.intel.wipe) {
-      eyeLine("I see " + state.intel.wipe + " in your hand.");
     }
     if (!state || state.winner) return;
     await aiEgotist(ai);
@@ -20042,16 +20204,18 @@
     const hostIdx = ai.monsters.findIndex((m) => m && m.faceup &&
       (m.name === "Relinquished" || m.name === "Thousand-Eyes Restrict") && m.absorbTurn !== state.turnCount);
     if (hostIdx < 0) return;
+    const host = ai.monsters[hostIdx];
     let best = -1;
     let bestAtk = -1;
     let hidden = -1;
     state.player.monsters.forEach((m, i) => {
       if (!m || isGod(m)) return;
+      if (pegasusLevel() >= 1 && !absorbWins(ai, host, m)) return;
       if (!m.faceup) { if (hidden < 0) hidden = i; return; }
       const a = m.ref.atk || 0;
       if (a > bestAtk) { bestAtk = a; best = i; }
     });
-    if (best < 0) best = hidden;
+    if (pegasusLevel() < 1 && best < 0) best = hidden;
     if (best >= 0 && absorbMonster(ai, hostIdx, best)) {
       state.spot = { owner: "ai", kind: "m", index: hostIdx };
       render();
@@ -23689,6 +23853,71 @@
     runAI: runAITurn,
     aiProfile: () => aiProfile(),
     pegasusEye: () => pegasusEye(),
+    pegasusLevel: () => pegasusLevel(),
+    pegasusPlan: () => {
+      if (!state) return null;
+      prepareIntel();
+      const ai = state.ai;
+      const host = ai.monsters.find((m) => m && m.faceup && (m.name === "Relinquished" || m.name === "Thousand-Eyes Restrict"));
+      let absorb = -1;
+      let absorbAtk = -1;
+      state.player.monsters.forEach((m, i) => {
+        if (!host || !m || !m.faceup) return;
+        if (pegasusLevel() >= 1 && !absorbWins(ai, host, m)) return;
+        const a = m.ref.atk || 0;
+        if (a > absorbAtk) { absorbAtk = a; absorb = i; }
+      });
+      const tribute = ritualTributeUid(ai);
+      const ready = ai.hand.some((c) => c.name === "Black Illusion Ritual") && ai.hand.some((c) => c.name === "Relinquished");
+      const already = ai.monsters.some((m) => m && (m.name === "Relinquished" || m.name === "Thousand-Eyes Restrict"));
+      return {
+        level: pegasusLevel(),
+        eye: pegasusEye(),
+        attackCap: battleAttackCap(),
+        floodCap: pegasusFloodCap(),
+        mirrorSet: playerMirrorSet(),
+        wipe: (state.intel && state.intel.wipe) || "",
+        raigeki: pegasusRemovalOk(ai, "Raigeki"),
+        darkHole: pegasusRemovalOk(ai, "Dark Hole"),
+        fissure: pegasusRemovalOk(ai, "Fissure"),
+        shield: pegasusShieldName(ai),
+        absorb: absorb,
+        ritual: !!(ready && tribute && !already && pegasusRitualOk(ai, tribute)),
+        toonFatal: ai.monsters.map((m) => !!(m && isToon(m) && toonPayIsFatal(ai, m))),
+      };
+    },
+    pegasusAct: async (kind) => {
+      if (!state) return null;
+      const ai = state.ai;
+      prepareIntel();
+      if (kind === "backrow") {
+        await aiSetBackrow(ai);
+        return ai.spells.map((st) => (st ? st.name : ""));
+      }
+      if (kind === "absorb") {
+        aiAbsorb(ai);
+        return ai.spells.filter((st) => st && st.absorb).map((st) => st.name);
+      }
+      if (kind === "ritual") {
+        aiTryRitual(ai);
+        return ai.monsters.filter(Boolean).map((m) => m.name);
+      }
+      if (kind === "removal") {
+        await aiTrySimple(ai);
+        return {
+          gy: ai.gy.map((c) => c.name),
+          hand: ai.hand.map((c) => c.name),
+          foe: state.player.monsters.map((m) => (m ? m.name : "")),
+        };
+      }
+      if (kind === "toons") {
+        const before = occupied(ai.monsters).length;
+        await aiOpening(ai);
+        return occupied(ai.monsters).length - before;
+      }
+      return null;
+    },
+    reloadTourney: () => { loadTourney(); return tourney; },
     rules: () => rulesMode,
     settings: () => Object.assign({}, settings),
     sfx: (name) => sfx(name),
