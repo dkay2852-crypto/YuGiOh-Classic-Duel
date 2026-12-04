@@ -515,6 +515,29 @@
       max-width: 300px; margin: 0; font-size: 0.78rem;
       color: var(--muted); line-height: 1.35;
     }
+    .diff-block {
+      width: 100%; max-width: 420px; align-self: center;
+      display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+    }
+    .diff-row { display: flex; gap: 6px; width: 100%; }
+    .diff-row button {
+      flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 4px;
+      font: inherit; font-size: 0.95rem;
+      border: 1px solid var(--zone-line); border-radius: 4px;
+      background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .diff-row button.on {
+      background: rgba(212,160,23,0.18); color: var(--gold); border-color: var(--gold);
+    }
+    .diff-row button.locked {
+      opacity: 0.72; color: var(--muted); border-style: dashed;
+    }
+    .diff-hint {
+      display: block; margin: 0; max-width: none;
+      color: var(--muted); font-size: 0.78rem; line-height: 1.35;
+    }
+    #settings .set-copy span.diff-hint { font-size: 0.78rem; line-height: 1.35; }
+    #settings .diff-block { max-width: none; }
 
     /* —— Deck picker —— */
     #decks { padding: 10px 10px 8px; gap: 8px; }
@@ -1545,6 +1568,7 @@
     #settings .set-list { gap: 5px; }
     #settings .set-copy span { font-size: 0.66rem; line-height: 1.25; }
     #settings .rules-row button { min-height: 34px; padding: 4px 6px; font-size: 0.82rem; }
+    #settings .diff-row button { min-height: 44px; padding: 8px 4px; font-size: 0.95rem; }
     #settings .menu-btn { min-height: 38px; padding: 6px 10px; }
     #settings .deck-head { width: 100%; }
     .set-list {
@@ -2232,6 +2256,14 @@
         <button type="button" id="tourneyDK" class="on">Duelist Kingdom</button>
       </div>
       <p class="rules-hint" id="tourneyRulesHint" hidden>2000 LP · no tributes · arena field bonus</p>
+      <div class="diff-block">
+        <div class="diff-row" role="group" aria-label="Difficulty">
+          <button type="button" data-diff="normal" class="on" aria-pressed="true">Normal</button>
+          <button type="button" data-diff="hard" class="locked" aria-pressed="false" aria-disabled="true">Hard</button>
+          <button type="button" data-diff="expert" class="locked" aria-pressed="false" aria-disabled="true">Expert</button>
+        </div>
+        <p class="diff-hint">Beat Pegasus in the tournament on Normal to unlock Hard.</p>
+      </div>
       <div class="shadow-row" id="deckShadowRow" hidden>
         <div class="set-copy">
           <strong>Shadow Game</strong>
@@ -2278,6 +2310,14 @@
       </div>
       <p class="island-note" id="islandNote"></p>
       <button type="button" class="shadow-line" id="islandShadow" aria-pressed="false">Shadow Game · Off</button>
+      <div class="diff-block">
+        <div class="diff-row" role="group" aria-label="Difficulty">
+          <button type="button" data-diff="normal" class="on" aria-pressed="true">Normal</button>
+          <button type="button" data-diff="hard" class="locked" aria-pressed="false" aria-disabled="true">Hard</button>
+          <button type="button" data-diff="expert" class="locked" aria-pressed="false" aria-disabled="true">Expert</button>
+        </div>
+        <p class="diff-hint">Beat Pegasus in the tournament on Normal to unlock Hard.</p>
+      </div>
       <div class="map-board" id="mapBoard"></div>
       <div class="footer-row">
         <button type="button" class="menu-btn" id="btnIslandDeck">Deck</button>
@@ -2318,6 +2358,14 @@
         </div>
       </div>
       <p class="island-note" id="cityNote"></p>
+      <div class="diff-block">
+        <div class="diff-row" role="group" aria-label="Difficulty">
+          <button type="button" data-diff="normal" class="on" aria-pressed="true">Normal</button>
+          <button type="button" data-diff="hard" class="locked" aria-pressed="false" aria-disabled="true">Hard</button>
+          <button type="button" data-diff="expert" class="locked" aria-pressed="false" aria-disabled="true">Expert</button>
+        </div>
+        <p class="diff-hint">Beat Pegasus in the tournament on Normal to unlock Hard.</p>
+      </div>
       <button type="button" class="menu-btn" id="btnCitySide" hidden>Duel Bonz</button>
       <div class="city-map" id="cityMap" role="group" aria-label="Domino City"></div>
       <div class="footer-row">
@@ -2485,6 +2533,14 @@
         <p id="rematchNote">Harder deck and sharper play. More Duel Points. Star Chips stay put.</p>
       </div>
       <button type="button" class="shadow-line" id="rematchShadow" aria-pressed="false">Shadow Game · Off</button>
+      <div class="diff-block">
+        <div class="diff-row" role="group" aria-label="Difficulty">
+          <button type="button" data-diff="normal" class="on" aria-pressed="true">Normal</button>
+          <button type="button" data-diff="hard" class="locked" aria-pressed="false" aria-disabled="true">Hard</button>
+          <button type="button" data-diff="expert" class="locked" aria-pressed="false" aria-disabled="true">Expert</button>
+        </div>
+        <p class="diff-hint">Beat Pegasus in the tournament on Normal to unlock Hard.</p>
+      </div>
       <div id="rematchList"></div>
       <button type="button" class="menu-btn" id="btnRematchBack">Back</button>
     </section>
@@ -2616,6 +2672,17 @@
         <p>Saved on this device.</p>
       </div>
       <div class="set-list">
+        <div class="set-block diff-block">
+          <div class="set-copy">
+            <strong>Difficulty</strong>
+            <span class="diff-hint">Beat Pegasus in the tournament on Normal to unlock Hard.</span>
+          </div>
+          <div class="diff-row" role="group" aria-label="Difficulty">
+            <button type="button" data-diff="normal" class="on" aria-pressed="true">Normal</button>
+            <button type="button" data-diff="hard" class="locked" aria-pressed="false" aria-disabled="true">Hard</button>
+            <button type="button" data-diff="expert" class="locked" aria-pressed="false" aria-disabled="true">Expert</button>
+          </div>
+        </div>
         <div class="set-block">
           <div class="set-copy">
             <strong>Default rules</strong>
@@ -3101,8 +3168,8 @@
     "blimp-marik":{ diff: 9, style: "god",      bias: ["Fiend", "Divine-Beast"], bluff: 0.04, defend: 0.28, aggression: 0.95, trapLove: 0.72, equipLove: 0.3 },
   };
 
-  /* 1 means this duelist uses the shared smarter pass. 0 keeps the old checklist.
-     Part 3 can scale these numbers from the difficulty the player has unlocked. */
+  /* 1 means this duelist already uses the shared careful pass on Normal.
+     0 keeps the older checklist. Hard and Expert raise the number in playLevel. */
   const SHARP_PLAY = {
     pegasus: 1,
     keith: 1,
@@ -4805,7 +4872,7 @@
   let collection = { counts: {}, unlocked: false };
   let pendingFoilBonus = null;
   let prize = null;
-  let settings = { rules: "classic", anim: "on", sound: true, volume: 0.7, skipStory: false, cinematics: true, ante: false, menuTheme: "" };
+  let settings = { rules: "classic", anim: "on", sound: true, volume: 0.7, skipStory: false, cinematics: true, ante: false, menuTheme: "", difficulty: "normal", rank: { hard: false, expert: false, settled: false } };
   let shopMode = "buy";
   let savesReady = false;
   let wallet = { coins: 0, sets: [], cleared: [], rivalId: "" };
@@ -5000,6 +5067,7 @@
     if (name !== "duel") setLogOpen(false);
     if (name === "menu" || name === "island" || name === "shop") paintWallet();
     if (name === "menu") paintMenu();
+    paintDifficulty();
     if (name === "menu" || name === "builder" || name === "binder") paintNewBadge();
     paintShadowChrome();
     paintShadowToggles();
@@ -5104,7 +5172,7 @@
   }
 
   function loadSettings() {
-    settings = { rules: "classic", anim: "on", sound: true, volume: 0.7, music: 0.55, muted: false, skipStory: false, cinematics: true, ante: false, menuTheme: "" };
+    settings = { rules: "classic", anim: "on", sound: true, volume: 0.7, music: 0.55, muted: false, skipStory: false, cinematics: true, ante: false, menuTheme: "", difficulty: "normal", rank: { hard: false, expert: false, settled: false } };
     try {
       const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
       if (!raw || typeof raw !== "object") return;
@@ -5119,6 +5187,14 @@
       if (typeof raw.cinematics === "boolean") settings.cinematics = raw.cinematics;
       if (raw.ante === true) settings.ante = true;
       if (raw.menuTheme === "castle" || raw.menuTheme === "city") settings.menuTheme = raw.menuTheme;
+      if (raw.difficulty === "normal" || raw.difficulty === "hard" || raw.difficulty === "expert") settings.difficulty = raw.difficulty;
+      if (raw.rank && typeof raw.rank === "object") {
+        settings.rank = {
+          hard: raw.rank.hard === true,
+          expert: raw.rank.expert === true,
+          settled: raw.rank.settled === true,
+        };
+      }
       if (typeof raw.volume === "number" && isFinite(raw.volume)) {
         settings.volume = Math.max(0, Math.min(1, raw.volume));
       }
@@ -5184,7 +5260,95 @@
         : "Battle City unlocks after you beat Pegasus.";
     }
     applyAnimMode();
+    paintDifficulty();
     if (savesReady) paintMenu();
+  }
+
+  function rankOpen(level) {
+    if (level === "normal") return true;
+    const rank = settings && settings.rank;
+    if (!rank) return false;
+    if (level === "hard") return rank.hard === true;
+    if (level === "expert") return rank.expert === true;
+    return false;
+  }
+
+  function chosenDifficulty() {
+    const pick = settings && settings.difficulty;
+    if (pick === "expert" && rankOpen("expert")) return "expert";
+    if (pick === "hard" && rankOpen("hard")) return "hard";
+    return "normal";
+  }
+
+  function difficultyHint() {
+    if (!rankOpen("hard")) return "Beat Pegasus in the tournament on Normal to unlock Hard.";
+    if (!rankOpen("expert")) return "Beat Pegasus in the tournament on Hard to unlock Expert.";
+    return "Normal is the first run. Hard is more careful. Expert uses the tougher rematch decks.";
+  }
+
+  function paintDifficulty() {
+    const level = chosenDifficulty();
+    const hint = difficultyHint();
+    document.querySelectorAll(".diff-hint").forEach((node) => { node.textContent = hint; });
+    document.querySelectorAll(".diff-row button").forEach((b) => {
+      const id = b.dataset.diff;
+      const open = rankOpen(id);
+      const on = open && id === level;
+      b.classList.toggle("on", on);
+      b.classList.toggle("locked", !open);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.setAttribute("aria-disabled", open ? "false" : "true");
+    });
+  }
+
+  function setDifficulty(level) {
+    const next = level === "expert" ? "expert" : level === "hard" ? "hard" : "normal";
+    if (!rankOpen(next)) {
+      toast(next === "expert"
+        ? "Beat Pegasus on Hard to unlock Expert."
+        : "Beat Pegasus on Normal to unlock Hard.");
+      paintDifficulty();
+      return false;
+    }
+    settings.difficulty = next;
+    saveSettings();
+    paintDifficulty();
+    return true;
+  }
+
+  function settleDifficulty() {
+    if (!settings.rank || settings.rank.settled !== true) {
+      settings.rank = { hard: pegasusBeaten(), expert: false, settled: true };
+      settings.difficulty = chosenDifficulty();
+      saveSettings();
+    } else if (settings.difficulty !== chosenDifficulty()) {
+      settings.difficulty = chosenDifficulty();
+      saveSettings();
+    }
+    paintDifficulty();
+  }
+
+  function notePegasusClear() {
+    if (!state || state.mode !== "tourney" || state.rematch) return "";
+    if (state.tourneyKey !== "pegasus" && state.aiId !== "pegasus") return "";
+    if (!settings.rank) settings.rank = { hard: false, expert: false, settled: true };
+    const level = state.difficulty === "hard" || state.difficulty === "expert" ? state.difficulty : "normal";
+    let opened = "";
+    settings.rank.settled = true;
+    if (level === "hard") {
+      settings.rank.hard = true;
+      if (!settings.rank.expert) opened = "Expert";
+      settings.rank.expert = true;
+    } else if (level === "normal") {
+      if (!settings.rank.hard) opened = "Hard";
+      settings.rank.hard = true;
+    } else {
+      settings.rank.hard = true;
+    }
+    saveSettings();
+    paintDifficulty();
+    if (opened) toast(opened + " unlocked. Pick it in Settings.");
+    return opened;
   }
 
   function pegasusBeaten() {
@@ -16697,9 +16861,11 @@
     el.aiGY.textContent = ai.gy.length;
     el.plExtra.textContent = pl.extra.length;
     el.aiExtra.textContent = ai.extra.length;
+    const diffWord = !state || state.mode === "puzzle" ? ""
+      : (state.difficulty === "hard" ? "Hard · " : state.difficulty === "expert" ? "Expert · " : "Normal · ");
     const shadowTag = state.shadow ? "Shadow · " : "";
     const rulesTag = state.rules === "dk" ? "Duelist Kingdom" : state.rules === "city" ? "Battle City" : "Classic Rules";
-    el.fieldTag.textContent = shadowTag + (fieldBonusOn()
+    el.fieldTag.textContent = diffWord + shadowTag + (fieldBonusOn()
       ? "Field: " + state.field + " · +30% " + (FIELD_TYPES[state.field] || []).join(", ")
       : (state.field ? "Field: " + state.field : rulesTag));
     const who = state.turn === "player" ? "YOUR TURN" : state.aiName.toUpperCase();
@@ -16799,6 +16965,18 @@
         trapLove: Math.min(0.98, style.trapLove + 0.14),
         equipLove: Math.min(0.99, style.equipLove + 0.05),
       };
+    } else if (state.difficulty === "hard" || state.difficulty === "expert") {
+      const expert = state.difficulty === "expert";
+      style = {
+        diff: Math.min(9, style.diff + (expert ? 2 : 1)),
+        style: style.style,
+        bias: style.bias,
+        bluff: Math.max(0.04, style.bluff * (expert ? 0.45 : 0.7)),
+        defend: Math.min(0.97, style.defend + (expert ? 0.16 : 0.08)),
+        aggression: Math.min(0.98, style.aggression + (expert ? 0.1 : 0.06)),
+        trapLove: Math.min(0.98, style.trapLove + (expert ? 0.14 : 0.08)),
+        equipLove: Math.min(0.99, style.equipLove + (expert ? 0.05 : 0.03)),
+      };
     }
     if (!state.shadow) return style;
     return {
@@ -16832,11 +17010,13 @@
     return state.aiId || "";
   }
 
-  // 0 keeps the old checklist. 1 is the shared smarter pass.
-  // Part 3 can return 0, 1, or higher from the difficulty the player picked.
+  // 0 keeps the old checklist. 1 is the shared careful pass. 2 is that pass at its strictest.
+  // Normal keeps each duelist's own number. Hard is at least 1. Expert is at least 2.
   function playLevel() {
     if (!state || state.mode === "puzzle") return 0;
     const base = SHARP_PLAY[sharpKey()] || 0;
+    if (state.difficulty === "expert") return Math.max(base, 2);
+    if (state.difficulty === "hard") return Math.max(base, 1);
     return base;
   }
 
@@ -16886,6 +17066,7 @@
 
   function aiSloppy() {
     const diff = aiProfile().diff;
+    if (state && state.difficulty === "expert") return false;
     if (diff >= 7) return false;
     return Math.random() < (7 - diff) * 0.035;
   }
@@ -16963,6 +17144,7 @@
     const sets = setBackrowCount(state.player);
     const eyeMirror = pegasusLevel() >= 1 && state.player.hand.some((c) => c.name === "Mirror Force");
     if (!sets && !eyeMirror) return false;
+    if (playLevel() >= 2 && sets >= 1) return true;
     if (pegasusEye()) {
       if (pegasusLevel() >= 1 && (playerMirrorSet() || eyeMirror)) return true;
       return !state.player.hand.some((c) => c.name === "Mirror Force");
@@ -16976,12 +17158,14 @@
     if (!state) return 99;
     if (playLevel() >= 1 && playerMirrorSet()) return 0;
     if (pegasusLevel() >= 1 && state.player.hand.some((c) => c.name === "Mirror Force")) return 1;
+    if (playLevel() >= 2 && setBackrowCount(state.player) >= 2) return 0;
     return scareMirror() ? 1 : 99;
   }
 
   function pegasusFloodCap() {
     if (playLevel() < 1) return 5;
     if (state.intel && state.intel.wipe) return 1;
+    if (playLevel() >= 2 && setBackrowCount(state.player) >= 1) return 2;
     return 5;
   }
 
@@ -18073,7 +18257,8 @@
       (state.rematch ? "Rematch · " : "") +
       vsRulesName +
       (state.cityHunter ? " · Rare Hunter" : "") +
-      (state.field ? " · " + state.field : "");
+      (state.field ? " · " + state.field : "") +
+      (state.mode === "puzzle" ? "" : " · " + (state.difficulty === "hard" ? "Hard" : state.difficulty === "expert" ? "Expert" : "Normal"));
     paintAnte();
     const quote = state.taunt || DUEL_QUOTES[state.aiId] || "The duel begins now.";
     el.vsTaunt.hidden = false;
@@ -18423,8 +18608,9 @@
     opts = opts || {};
     const aiSrc = DECKS[aiId] || TOURNEY[aiId] || CITY_ROSTER[aiId];
     if (!playerDeck || !aiSrc) return;
+    const level = chosenDifficulty();
     let aiDeck = { id: aiSrc.id, name: aiSrc.name, ace: aiSrc.ace, main: aiSrc.main.slice(), extra: (aiSrc.extra || []).slice() };
-    if (opts.rematch) aiDeck = strengthenDeck(aiDeck, opts.tourneyKey || aiId);
+    if (opts.rematch || level === "expert") aiDeck = strengthenDeck(aiDeck, opts.tourneyKey || aiId);
     const deck = {
       id: playerDeck.id,
       name: playerDeck.name,
@@ -18459,6 +18645,7 @@
       outroLoss: opts.outroLoss || "",
       stake: opts.stake || 0,
       rematch: !!opts.rematch,
+      difficulty: level,
       chipHunt: !!opts.chipHunt,
       ante: null,
       shadow: !!opts.shadow,
@@ -22627,10 +22814,12 @@
     } else if (!tourney) {
       primary = "menu";
     } else if (key === "pegasus" && you) {
+      const opened = notePegasusClear();
       title = "Champion!";
       chipLine = rulesNow === "classic"
         ? "You won the tournament under Classic rules."
         : "You won the tournament under Duelist Kingdom rules.";
+      if (opened) chipLine += " · " + opened + " unlocked";
       const firstUnlock = !collection.unlocked;
       if (firstUnlock) {
         collection.unlocked = true;
@@ -22711,6 +22900,10 @@
     prize = null;
     pendingRematch = null;
     wallet = { coins: 0, sets: [], cleared: [], rivalId: "" };
+    settings.difficulty = "normal";
+    settings.rank = { hard: false, expert: false, settled: true };
+    saveSettings();
+    paintDifficulty();
     puzzleSave = { lastSolved: "", streak: 0, claimed: "" };
     challengeSave = freshChallenges();
     tradeSave = freshTrade();
@@ -23495,6 +23688,13 @@
   el.ruleClassic.addEventListener("click", () => setRules("classic"));
   el.ruleDK.addEventListener("click", () => setRules("dk"));
   el.btnSettings.addEventListener("click", () => { paintSettings(); showScreen("settings"); });
+  document.querySelectorAll(".diff-row").forEach((row) => {
+    row.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b || !row.contains(b) || !b.dataset.diff) return;
+      setDifficulty(b.dataset.diff);
+    });
+  });
   el.btnSettingsBack.addEventListener("click", () => showScreen("menu"));
   el.setClassic.addEventListener("click", () => setRules("classic"));
   el.setDK.addEventListener("click", () => setRules("dk"));
@@ -23785,6 +23985,7 @@
   loadProfile();
   loadCity();
   savesReady = true;
+  settleDifficulty();
   paintNewBadge();
   syncUnlocksFromTourney();
   syncClearedFromTourney();
@@ -24007,6 +24208,12 @@
     reloadTourney: () => { loadTourney(); return tourney; },
     rules: () => rulesMode,
     settings: () => Object.assign({}, settings),
+    difficulty: () => ({
+      level: chosenDifficulty(),
+      hard: rankOpen("hard"),
+      expert: rankOpen("expert"),
+    }),
+    setDifficulty: (level) => setDifficulty(level),
     sfx: (name) => sfx(name),
     issuesFor: issuesFor,
     saved: () => savedDecks,
