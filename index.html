@@ -3168,8 +3168,9 @@
     "blimp-marik":{ diff: 9, style: "god",      bias: ["Fiend", "Divine-Beast"], bluff: 0.04, defend: 0.28, aggression: 0.95, trapLove: 0.72, equipLove: 0.3 },
   };
 
-  /* 1 means this duelist already uses the shared careful pass on Normal.
-     0 keeps the older checklist. Hard and Expert raise the number in playLevel. */
+  /* 1 means this duelist already uses the shared sharper checklist on Normal
+     (trades, removal, and Pegasus reading the hand). 0 keeps the older checklist.
+     Hard and Expert raise the number in playLevel. A higher number attacks more. */
   const SHARP_PLAY = {
     pegasus: 1,
     keith: 1,
@@ -5283,7 +5284,7 @@
   function difficultyHint() {
     if (!rankOpen("hard")) return "Beat Pegasus in the tournament on Normal to unlock Hard.";
     if (!rankOpen("expert")) return "Beat Pegasus in the tournament on Hard to unlock Expert.";
-    return "Normal is the first run. Hard is more careful. Expert uses the tougher rematch decks.";
+    return "Normal is the first run. Hard attacks more and times its traps better. Expert does that too, and uses the tougher rematch decks.";
   }
 
   function paintDifficulty() {
@@ -11464,7 +11465,13 @@
     if (i < 0) return false;
     if (defOwner === state.ai) {
       const atk = getStats(atkMonster).atk;
-      if (atk < 1400 && defOwner.lp > atk) return false;
+      if (atk >= defOwner.lp) {
+        /* A hit that would end the duel is worth the trap. */
+      } else if (state.difficulty === "expert" && atk >= 1400) {
+        /* Expert spends it on a real attacker. */
+      } else if (state.difficulty === "hard" && (atk >= 1600 || (atk >= ourBestAtk(defOwner) && atk >= 1200))) {
+        /* Hard saves it for a monster it cannot just run over. */
+      } else if (atk < 1400 && defOwner.lp > atk) return false;
     }
     popSpell(defOwner, i);
     log(whoName(defOwner) + " activates Sakuretsu Armor!");
@@ -16972,9 +16979,9 @@
         style: style.style,
         bias: style.bias,
         bluff: Math.max(0.04, style.bluff * (expert ? 0.45 : 0.7)),
-        defend: Math.min(0.97, style.defend + (expert ? 0.16 : 0.08)),
-        aggression: Math.min(0.98, style.aggression + (expert ? 0.1 : 0.06)),
-        trapLove: Math.min(0.98, style.trapLove + (expert ? 0.14 : 0.08)),
+        defend: Math.max(0.08, style.defend - (expert ? 0.08 : 0.04)),
+        aggression: Math.min(0.98, style.aggression + (expert ? 0.12 : 0.08)),
+        trapLove: Math.min(0.98, style.trapLove + (expert ? 0.12 : 0.06)),
         equipLove: Math.min(0.99, style.equipLove + (expert ? 0.05 : 0.03)),
       };
     }
@@ -17010,8 +17017,9 @@
     return state.aiId || "";
   }
 
-  // 0 keeps the old checklist. 1 is the shared careful pass. 2 is that pass at its strictest.
+  // 0 keeps the old checklist. 1 is the shared sharper pass. 2 is that pass at its strictest.
   // Normal keeps each duelist's own number. Hard is at least 1. Expert is at least 2.
+  // Higher play is more pressure. It does not mean skipping battle.
   function playLevel() {
     if (!state || state.mode === "puzzle") return 0;
     const base = SHARP_PLAY[sharpKey()] || 0;
@@ -17134,38 +17142,26 @@
     return prof.trapLove >= 0.6 || prof.diff >= 4;
   }
 
-  function playerMirrorSet() {
-    if (!state || !state.player) return false;
-    return state.player.spells.some((st) => st && !st.faceup && st.name === "Mirror Force");
-  }
-
-  function scareMirror() {
-    if (playLevel() >= 1 && playerMirrorSet()) return true;
-    const sets = setBackrowCount(state.player);
-    const eyeMirror = pegasusLevel() >= 1 && state.player.hand.some((c) => c.name === "Mirror Force");
-    if (!sets && !eyeMirror) return false;
-    if (playLevel() >= 2 && sets >= 1) return true;
-    if (pegasusEye()) {
-      if (pegasusLevel() >= 1 && (playerMirrorSet() || eyeMirror)) return true;
-      return !state.player.hand.some((c) => c.name === "Mirror Force");
-    }
+  // Face-down cards stay hidden. Normal may test one unknown set card.
+  // Hard and Expert do not play more scared than that.
+  function testUnknownBackrow() {
+    if (!state || state.mode === "puzzle") return false;
+    if (state.difficulty === "hard" || state.difficulty === "expert") return false;
+    if (setBackrowCount(state.player) < 1) return false;
     const prof = aiProfile();
-    if (prof.aggression >= 0.9 && prof.diff <= 2) return false;
-    return prof.diff >= 3 || prof.trapLove >= 0.7;
+    if (prof.aggression >= 0.9) return false;
+    if (playLevel() >= 1) return true;
+    return prof.trapLove >= 0.7 || prof.diff >= 4;
   }
 
   function battleAttackCap() {
     if (!state) return 99;
-    if (playLevel() >= 1 && playerMirrorSet()) return 0;
-    if (pegasusLevel() >= 1 && state.player.hand.some((c) => c.name === "Mirror Force")) return 1;
-    if (playLevel() >= 2 && setBackrowCount(state.player) >= 2) return 0;
-    return scareMirror() ? 1 : 99;
+    return testUnknownBackrow() ? 1 : 99;
   }
 
   function pegasusFloodCap() {
     if (playLevel() < 1) return 5;
     if (state.intel && state.intel.wipe) return 1;
-    if (playLevel() >= 2 && setBackrowCount(state.player) >= 1) return 2;
     return 5;
   }
 
@@ -17293,10 +17289,12 @@
     const prof = aiProfile();
     const atk = getStats(m).atk;
     const myBest = ourBestAtk(state.ai);
+    const pressing = state.difficulty === "hard" || state.difficulty === "expert";
     if (atk >= state.ai.lp) return true;
     if (shadowMind() && atk >= 1000) return true;
     if (atk >= 2000) return true;
     if (atk >= myBest && atk >= 1400) return true;
+    if (pressing && atk >= 1500 && atk + 200 >= myBest) return true;
     if (prof.trapLove >= 0.85 && atk >= 1200) return true;
     if (prof.diff >= 5 && atk >= 1600) return true;
     return atk >= 1700 && myBest < atk;
@@ -17309,6 +17307,18 @@
     const waiting = atkOwner.monsters.filter((m) => m && m.faceup && m.position === "atk" && !atkOwner.attackedThisTurn.has(m.uid)).length;
     if (occupied(state.ai.monsters).length === 0 && a >= state.ai.lp) return true;
     if (shadowMind() && (a >= 1300 || waiting >= 2)) return true;
+    if (state.difficulty === "hard" || state.difficulty === "expert") {
+      if (a >= state.ai.lp) return true;
+      if (waiting >= 2 && a >= 1100) return true;
+      const answered = state.ai.monsters.some((mon) => {
+        if (!mon || !mon.faceup) return false;
+        const s = getStats(mon);
+        return mon.position === "def" ? s.def >= a : s.atk > a;
+      });
+      if (!answered && a >= 1300) return true;
+      if (a >= 2000) return true;
+      return false;
+    }
     if (waiting >= 2 && a >= 1300) return true;
     if (a >= 2300) return true;
     const weAnswer = state.ai.monsters.some((mon) => {
@@ -17419,10 +17429,6 @@
     const oppAtk = knownThreat(state.player).atk;
     if (isFlipCard(card) && !aiSloppy()) return { pos: "def", faceup: false };
     if (aiSloppy() && prof.diff <= 2) return { pos: "atk", faceup: true };
-    const atkBodies = ai.monsters.filter((m) => m && m.faceup && m.position === "atk").length;
-    if (scareMirror() && atkBodies >= 1 && (card.ref.atk || 0) >= 1000 && prof.aggression < 0.9) {
-      return { pos: "def", faceup: true };
-    }
     if (occupied(ai.monsters).length >= 1 && pwr.atk < 900 && Math.random() < prof.bluff) {
       return { pos: "def", faceup: false };
     }
@@ -17497,9 +17503,6 @@
         state.intel.bigName = big.name;
       }
     }
-    if (!state.intel.wipe && playLevel() >= 1 && state.player.spells.some((st) => st && !st.faceup && st.name === "Torrential Tribute")) {
-      state.intel.wipe = "Torrential Tribute";
-    }
   }
 
   function holdForWipe(ai) {
@@ -17567,7 +17570,7 @@
     if (!state || state.winner) return;
     const shadow = shadowMind();
     const back = occupied(pl.spells).length;
-    if (back >= 2 || (back >= 1 && (shadow || aiProfile().diff >= 3 || scareMirror()))) await cast("Harpie's Feather Duster");
+    if (back >= 2 || (back >= 1 && (shadow || aiProfile().diff >= 3 || testUnknownBackrow()))) await cast("Harpie's Feather Duster");
     if (!state || state.winner) return;
     let them = sidePower(pl);
     const handBestNow = handMonsters(ai).reduce((m, x) => Math.max(m, projectedStats(x.c).atk), 0);
@@ -17919,36 +17922,34 @@
     return -1;
   }
 
-  async function braceForMirror(ai) {
-    const holdAll = playLevel() >= 1 && playerMirrorSet();
-    if (!holdAll && !scareMirror()) return;
-    const attackers = [];
-    ai.monsters.forEach((m, i) => {
-      if (!m || !m.faceup || m.position !== "atk") return;
-      if (ai.summonedThisTurn.has(m.uid) || ai.positionChanged.has(m.uid) || terLocks(m)) return;
-      attackers.push(i);
-    });
-    if (!attackers.length) return;
-    if (!holdAll && attackers.length < 2) return;
-    attackers.sort((a, b) => getStats(ai.monsters[b]).atk - getStats(ai.monsters[a]).atk);
-    let tucked = -1;
-    const start = holdAll ? 0 : 1;
-    for (let n = start; n < attackers.length; n++) {
-      const i = attackers[n];
-      const m = ai.monsters[i];
-      m.position = "def";
-      ai.positionChanged.add(m.uid);
-      log(m.name + " → Defense Position.");
-      tucked = i;
-    }
-    if (tucked >= 0) {
-      if (pegasusEye()) eyeLine("I will not walk into that set card.");
-      await aiGlance("ai", "m", tucked);
-    }
+  function attackComesOutAhead(ai, m, targetIndex) {
+    if (!ai || !m || !state) return false;
+    if (isToon(m) && toonPayIsFatal(ai, m)) return false;
+    const pl = state.player;
+    const a = getStats(m).atk;
+    if (targetIndex == null || targetIndex < 0) return canDirectAttack(m, pl) && a >= pl.lp;
+    const target = pl.monsters[targetIndex];
+    if (!target || !target.faceup) return false;
+    if (isToon(m) && !isToon(target)) return false;
+    if (attackIsBadTrade(ai, m, target)) return false;
+    const ds = getStats(target);
+    if (target.position === "def") return a > ds.def;
+    return a > ds.atk;
+  }
+
+  function attackWasPunished(ai, uid, beforeLp, beforeAtk) {
+    if (!state || state.winner || state.battleOver) return true;
+    const lived = ai.monsters.find((m) => m && m.uid === uid);
+    if (!lived || !lived.faceup || lived.position !== "atk") return true;
+    const afterAtk = ai.monsters.filter((m) => m && m.faceup && m.position === "atk").length;
+    if (afterAtk < beforeAtk) return true;
+    let cost = 0;
+    if (isToon(lived)) cost += 500;
+    if (anyFaceup("Toll") && !isGod(lived)) cost += 500;
+    return ai.lp < beforeLp - cost;
   }
 
   async function aiPositions(ai) {
-    await braceForMirror(ai);
     if (!state || state.winner) return;
     const prof = aiProfile();
     const opp = knownThreat(state.player).atk;
@@ -17980,12 +17981,11 @@
         log(m.name + " → Defense Position.");
         await aiGlance("ai", "m", i);
       } else if (m.position === "def" && canBeat && s.atk + 150 >= s.def && prof.aggression >= 0.4 && prof.style !== "wall" && !lockedAttack(m)) {
-        if (scareMirror() && ai.monsters.some((other, oi) => oi !== i && other && other.faceup && other.position === "atk")) continue;
         m.position = "atk";
         ai.positionChanged.add(m.uid);
         log(m.name + " → Attack Position.");
         await aiGlance("ai", "m", i);
-      } else if (m.position === "atk" && prof.style === "wall" && s.def >= s.atk + 200 && opp >= s.atk) {
+      } else if (m.position === "atk" && prof.style === "wall" && s.def >= s.atk + 200 && opp >= s.atk && !canBeat) {
         m.position = "def";
         ai.positionChanged.add(m.uid);
         log(m.name + " → Defense Position.");
@@ -18006,13 +18006,13 @@
       return;
     }
     const directReady = ai.monsters.some((m) => m && m.faceup && m.position === "atk" && canDirectAttack(m, pl));
-    if (pegasusLevel() >= 1 && playerMirrorSet()) eyeLine("Mirror Force is set. I will not attack.");
-    else if (pegasusEye() && directReady && pl.hand.some((c) => c.name === "Kuriboh")) eyeLine("I see Kuriboh in your hand.");
+    if (pegasusEye() && directReady && pl.hand.some((c) => c.name === "Kuriboh")) eyeLine("I see Kuriboh in your hand.");
     else if (pegasusEye() && pl.hand.some((c) => c.name === "Mirror Force") && setBackrowCount(pl) === 0) {
       eyeLine("Your Mirror Force is still in your hand.");
     }
-    let swings = 0;
-    const cap = battleAttackCap();
+    let tested = false;
+    let punished = false;
+    const careful = battleAttackCap() < 99;
     while (state && !state.winner && !state.battleOver) {
       let best = null;
       for (let i = 0; i < ZONES; i++) {
@@ -18048,17 +18048,31 @@
             if (s >= 40 && (!choice || s > choice.score)) choice = { target: zi, score: s };
           });
         }
-        if (choice && (!best || choice.score > best.score)) best = { i: i, choice: choice };
+        if (!choice) continue;
+        const ahead = attackComesOutAhead(ai, m, choice.target);
+        if (!ahead && careful && punished) continue;
+        if (ahead) {
+          if (!best || !best.ahead || choice.score > best.choice.score) best = { i: i, choice: choice, ahead: true };
+        } else if (!best || (!best.ahead && choice.score > best.choice.score)) {
+          best = { i: i, choice: choice, ahead: false };
+        }
       }
       if (!best) break;
-      if (swings >= cap) break;
+      if (!best.ahead && careful && tested && punished) break;
       const atkUid = ai.monsters[best.i].uid;
+      const beforeLp = ai.lp;
+      const beforeAtk = ai.monsters.filter((m) => m && m.faceup && m.position === "atk").length;
       await aiGlance("ai", "m", best.i);
       if (!state || state.winner) return;
       await battle(ai, best.i, pl, best.choice.target);
+      if (attackWasPunished(ai, atkUid, beforeLp, beforeAtk)) {
+        tested = true;
+        punished = true;
+      } else if (!best.ahead) {
+        tested = true;
+      }
       const lived = ai.monsters.find((m) => m && m.uid === atkUid);
       if (lived && !ai.attackedThisTurn.has(atkUid)) break;
-      swings++;
       if (!state || state.winner) return;
       await wait(120);
     }
@@ -24139,6 +24153,13 @@
     pegasusEye: () => pegasusEye(),
     pegasusLevel: () => pegasusLevel(),
     playLevel: () => playLevel(),
+    aiAttack: async () => {
+      if (!state || !state.ai) return;
+      state.battleOver = false;
+      await aiPositions(state.ai);
+      if (!state || state.winner) return;
+      await aiAttack(state.ai);
+    },
     pegasusPlan: () => {
       if (!state) return null;
       prepareIntel();
@@ -24161,7 +24182,6 @@
         eye: pegasusEye(),
         attackCap: battleAttackCap(),
         floodCap: pegasusFloodCap(),
-        mirrorSet: playerMirrorSet(),
         wipe: (state.intel && state.intel.wipe) || "",
         raigeki: pegasusRemovalOk(ai, "Raigeki"),
         darkHole: pegasusRemovalOk(ai, "Dark Hole"),

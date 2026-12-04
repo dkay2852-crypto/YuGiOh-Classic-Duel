@@ -189,8 +189,8 @@ test("Pegasus deck and decisions", async (t) => {
         };
       });
       assert.equal(plan.level, 1);
-      assert.equal(plan.setCap, 0);
-      assert.equal(plan.handCap, 1);
+      assert.equal(plan.setCap, 1);
+      assert.equal(plan.handCap, 99);
       assert.equal(plan.flood, 1);
       assert.equal(plan.wipe, "Dark Hole");
       assert.equal(plan.weak.raigeki, false);

@@ -214,12 +214,12 @@ test("late duelist decks and smarter play", { timeout: 180000 }, async (t) => {
       });
       assert.equal(plan.play, 1);
       assert.equal(plan.eye, false);
-      assert.equal(plan.attackCap, 0);
+      assert.notEqual(plan.attackCap, 0);
       assert.equal(plan.weak, false);
       assert.equal(plan.threat, true);
       assert.equal(plan.fissure, true);
-      assert.equal(plan.flood, 1);
-      assert.equal(plan.wipe, "Torrential Tribute");
+      assert.equal(plan.flood, 5);
+      assert.equal(plan.wipe, "");
       assert.equal(plan.even, true);
       assert.equal(plan.better, false);
       assert.equal(plan.hiddenWipe, "");

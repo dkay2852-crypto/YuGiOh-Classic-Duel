@@ -359,9 +359,138 @@ test("difficulty meter and unlocks", { timeout: 180000 }, async (t) => {
       assert.equal(info.kaiba.attackCap, 99);
       assert.equal(info.pegasus.eye, true);
       assert.equal(info.pegasus.wipe, "Dark Hole");
-      assert.equal(info.pegasus.attackCap, 1);
+      assert.equal(info.pegasus.attackCap, 99);
       assert.equal(info.normalRex, 99);
-      assert.equal(info.expertRex, 1);
+      assert.equal(info.expertRex, 99);
+    });
+
+    await t.test("a hidden Mirror Force is not a reason to skip battle", async () => {
+      const info = await page.evaluate(async () => {
+        const api = window.ClassicDuel;
+        const filler = [];
+        for (let i = 0; i < 35; i++) filler.push("Silver Fang");
+        const deck = {
+          id: "t", name: "You",
+          main: ["Dark Magician", "Summoned Skull", "Mirror Force", "Sakuretsu Armor", "Pot of Greed"].concat(filler),
+          extra: [],
+        };
+        const open = (level) => {
+          api.setDifficulty(level);
+          api.begin(deck, "kaiba", { rules: "classic", mode: "tourney", tourneyKey: "kaiba" });
+          const st = api.getState();
+          st.firstTurn = false;
+          st.turnCount = 4;
+          st.phase = "battle";
+          st.turn = "ai";
+          st.busy = false;
+          st.winner = null;
+          st.battleOver = false;
+          st.player.monsters.fill(null);
+          st.ai.monsters.fill(null);
+          st.player.spells.fill(null);
+          st.ai.spells.fill(null);
+          st.player.hand = [];
+          st.ai.hand = [];
+          st.player.lp = 8000;
+          st.ai.lp = 8000;
+          st.log = [];
+          return st;
+        };
+        const put = (st, side, name) => {
+          const card = api.card(name);
+          const p = side === "ai" ? st.ai : st.player;
+          const i = p.monsters.findIndex((m) => !m);
+          p.monsters[i] = {
+            uid: name + "-" + side + "-" + i + "-" + Math.random(),
+            name: card.name, ref: card, position: "atk", faceup: true,
+          };
+        };
+        const count = (lines, text) => lines.filter((line) => line.indexOf(text) >= 0).length;
+
+        open("normal");
+        let st = api.getState();
+        put(st, "ai", "Dark Magician");
+        put(st, "ai", "Summoned Skull");
+        api.setTrap("player", "Mirror Force");
+        const mirrorCap = api.pegasusPlan().attackCap;
+        await api.aiAttack();
+        const mirrorLog = st.log.slice();
+
+        open("normal");
+        st = api.getState();
+        put(st, "ai", "Dark Magician");
+        st.player.lp = 500;
+        api.setTrap("player", "Pot of Greed");
+        api.setTrap("player", "Pot of Greed");
+        const lethalCap = api.pegasusPlan().attackCap;
+        const stayed = st.ai.monsters[0].position;
+        await api.aiAttack();
+        const lethal = {
+          cap: lethalCap,
+          stayed: stayed,
+          position: st.ai.monsters.filter(Boolean).map((m) => m.position),
+          lp: st.player.lp,
+          winner: st.winner,
+          direct: count(st.log, "attacks directly"),
+        };
+
+        open("normal");
+        st = api.getState();
+        put(st, "ai", "Dark Magician");
+        put(st, "ai", "Summoned Skull");
+        api.setTrap("player", "Pot of Greed");
+        const safeCap = api.pegasusPlan().attackCap;
+        await api.aiAttack();
+        const safe = { cap: safeCap, direct: count(st.log, "attacks directly"), lp: st.player.lp };
+
+        open("expert");
+        st = api.getState();
+        put(st, "ai", "Dark Magician");
+        put(st, "ai", "Summoned Skull");
+        api.setTrap("player", "Pot of Greed");
+        api.setTrap("player", "Pot of Greed");
+        const expertCap = api.pegasusPlan().attackCap;
+        await api.aiAttack();
+        const expert = { cap: expertCap, direct: count(st.log, "attacks directly"), lp: st.player.lp };
+
+        open("hard");
+        st = api.getState();
+        put(st, "ai", "Celtic Guardian");
+        put(st, "ai", "Beaver Warrior");
+        api.setTrap("player", "Sakuretsu Armor");
+        const hardCap = api.pegasusPlan().attackCap;
+        await api.aiAttack();
+        const hard = {
+          cap: hardCap,
+          armor: count(st.log, "Sakuretsu Armor"),
+          direct: count(st.log, "attacks directly"),
+          lp: st.player.lp,
+        };
+
+        return {
+          mirrorCap: mirrorCap,
+          mirror: count(mirrorLog, "Mirror Force"),
+          lethal: lethal,
+          safe: safe,
+          expert: expert,
+          hard: hard,
+        };
+      });
+      assert.notEqual(info.mirrorCap, 0);
+      assert.ok(info.mirror >= 1, "face-down Mirror Force still gets attacked");
+      assert.notEqual(info.lethal.cap, 0);
+      assert.equal(info.lethal.stayed, "atk");
+      assert.ok(info.lethal.direct >= 1);
+      assert.ok(info.lethal.lp <= 0);
+      assert.equal(info.safe.cap, 1);
+      assert.equal(info.safe.direct, 2);
+      assert.ok(info.safe.lp < 8000);
+      assert.equal(info.expert.cap, 99);
+      assert.equal(info.expert.direct, 2);
+      assert.ok(info.expert.lp < 8000);
+      assert.equal(info.hard.cap, 99);
+      assert.ok(info.hard.direct >= 1);
+      assert.ok(info.hard.lp < 8000);
     });
 
     await t.test("an old Pegasus save unlocks Hard only, until a Hard win", async () => {
