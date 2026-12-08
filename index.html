@@ -1589,6 +1589,23 @@
     #volumeVal, #musicVal { width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--gold); }
     #settings .menu-btn { flex-shrink: 0; }
     #confirmBody { margin: 0; text-align: center; }
+    #confirmOverlay.keep-default .actions { flex-direction: row-reverse; }
+    .save-note {
+      display: flex; align-items: center; gap: 6px;
+      text-align: left; margin: 0 0 4px; padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(8, 6, 18, 0.86);
+      border: 1px solid rgba(224, 176, 80, 0.55);
+      color: #f0e6c8; font-size: 0.68rem; line-height: 1.3;
+    }
+    .save-note[hidden] { display: none !important; }
+    .save-note p { margin: 0; flex: 1; min-width: 0; }
+    .save-note button {
+      flex: 0 0 auto; min-height: 28px; padding: 4px 8px;
+      border-radius: 6px; border: 1px solid var(--gold-dim);
+      background: #1a2c48; color: var(--cream); font: inherit; font-size: 0.68rem;
+    }
+    #backupFile { display: none; }
 
     /* —— Story scenes (one screen, tap to advance) —— */
     #story {
@@ -2230,6 +2247,14 @@
       </div>
       <p class="rules-hint" id="rulesHint">Free Duel: 8000 LP · tributes · no attack on the first turn</p>
       <div class="menu-actions">
+        <div class="save-note" id="homeTip" hidden>
+          <p>Add Classic Duel to your Home Screen (Share, then Add to Home Screen) so Safari doesn't erase your saves after 7 days.</p>
+          <button type="button" id="homeTipDismiss">Got it</button>
+        </div>
+        <div class="save-note" id="backupRemind" hidden>
+          <p>It's been a week since your last backup. Settings can save a copy of your cards and progress.</p>
+          <button type="button" id="backupRemindDismiss">Not now</button>
+        </div>
         <button type="button" class="menu-btn tourney" id="btnTourney"><span class="m-ico" aria-hidden="true"></span><span class="m-label">Tournament</span><span class="m-go" aria-hidden="true">›</span></button>
         <button type="button" class="menu-btn city" id="btnCity"><span class="m-ico" aria-hidden="true"></span><span class="m-label">Battle City</span><span class="m-go" aria-hidden="true">›</span></button>
         <button type="button" class="menu-btn puzzle" id="btnPuzzle"><span class="m-ico" aria-hidden="true"></span><span class="m-label">Daily Puzzle</span><span class="m-go" aria-hidden="true">›</span></button>
@@ -2752,7 +2777,21 @@
           </div>
           <button type="button" class="fl-switch" id="anteToggle" aria-pressed="false">Off</button>
         </div>
+        <div class="set-block" id="backupBlock">
+          <div class="set-copy">
+            <strong>Backup / Restore</strong>
+            <span>Saves a copy of your cards, decks, and progress in one file. Restore asks before it replaces what is on this device. The card picture cache is not included.</span>
+          </div>
+          <div class="rules-row">
+            <button type="button" id="btnExport">Export</button>
+            <button type="button" id="btnRestore">Restore</button>
+          </div>
+          <div class="set-copy">
+            <span id="homeTipSettings">Add Classic Duel to your Home Screen (Share, then Add to Home Screen) so Safari doesn't erase your saves after 7 days.</span>
+          </div>
+        </div>
       </div>
+      <input type="file" id="backupFile" accept="application/json,.json" hidden />
       <button type="button" class="menu-btn danger" id="btnReset">Reset Progress</button>
       <button type="button" class="menu-btn" id="btnSettingsBack">Back</button>
     </section>
@@ -5176,10 +5215,9 @@
     }
   }
 
-  /* Tells "no save yet" (missing) apart from "save is there but unreadable". */
-  function readSaveText(key, allowList) {
-    let text = null;
-    try { text = localStorage.getItem(key); } catch (e) { return { status: "missing", text: null }; }
+  /* Same check readSaveText uses. Restore calls this on file text and does not
+     lock or copy the live save when a backup fails it. */
+  function judgeSaveText(text, allowList) {
     if (text == null) return { status: "missing", text: null };
     try {
       const value = JSON.parse(text);
@@ -5187,8 +5225,16 @@
         return { status: "ok", value: value, text: text };
       }
     } catch (e) { /* fall through: unreadable */ }
-    noteUnreadableSave(key, text);
     return { status: "unreadable", text: text };
+  }
+
+  /* Tells "no save yet" (missing) apart from "save is there but unreadable". */
+  function readSaveText(key, allowList) {
+    let text = null;
+    try { text = localStorage.getItem(key); } catch (e) { return { status: "missing", text: null }; }
+    const saved = judgeSaveText(text, allowList);
+    if (saved.status === "unreadable") noteUnreadableSave(key, saved.text);
+    return saved;
   }
 
   function persist(key, value) {
@@ -5204,6 +5250,294 @@
     } catch (e) {
       return false;
     }
+  }
+
+  const BACKUP_APP = "Classic Duel";
+  const BACKUP_VERSION = 1;
+  const BACKUP_META_KEY = "classicDuel_backupMeta_v1";
+  const BACKUP_WEEK = 7 * 24 * 60 * 60 * 1000;
+  let pendingBackup = null;
+  let confirmKind = "reset";
+
+  function progressKeys() {
+    return [
+      COLLECTION_KEY, STORE_KEY, WALLET_KEY, CITY_KEY, PROFILE_KEY,
+      SETTINGS_KEY, TOURNEY_KEY, PUZZLE_KEY, CHALLENGE_KEY, TRADE_KEY,
+    ];
+  }
+
+  function tournamentTextOk(saved) {
+    if (saved.status === "missing") return true;
+    if (saved.status !== "ok") return false;
+    const data = saved.value;
+    return data.version === 1 && !!data.player && Array.isArray(data.player.main);
+  }
+
+  /* True when this text is missing, or when readSaveText would accept it.
+     A tournament also has to pass the shape loadTourney treats as readable. */
+  function saveTextOk(key, text) {
+    const saved = judgeSaveText(text, key === STORE_KEY);
+    if (key === TOURNEY_KEY) return tournamentTextOk(saved);
+    return saved.status === "ok" || saved.status === "missing";
+  }
+
+  function collectProgress() {
+    const saves = {};
+    const keys = progressKeys();
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+      let text = null;
+      try { text = localStorage.getItem(key); }
+      catch (e) { return null; }
+      if (!saveTextOk(key, text)) return null;
+      saves[key] = text;
+    }
+    return saves;
+  }
+
+  function backupTextFrom(saves, exportedAt) {
+    return JSON.stringify({
+      app: BACKUP_APP,
+      version: BACKUP_VERSION,
+      exportedAt: exportedAt,
+      saves: saves,
+    });
+  }
+
+  function exportBackupText() {
+    const saves = collectProgress();
+    if (!saves) return "";
+    return backupTextFrom(saves, new Date().toISOString());
+  }
+
+  function backupFileError(data) {
+    const left = " Your current save was left alone.";
+    if (!data || typeof data !== "object" || Array.isArray(data) || data.app !== BACKUP_APP) {
+      return "That file isn't a Classic Duel backup." + left;
+    }
+    if (data.version !== BACKUP_VERSION) return "That backup isn't one this game can read." + left;
+    if (typeof data.exportedAt !== "string" || isNaN(Date.parse(data.exportedAt))) {
+      return "That backup has no date." + left;
+    }
+    if (!data.saves || typeof data.saves !== "object" || Array.isArray(data.saves)) {
+      return "That backup couldn't be read." + left;
+    }
+    const keys = progressKeys();
+    const names = Object.keys(data.saves);
+    for (let i = 0; i < names.length; i++) {
+      if (keys.indexOf(names[i]) < 0) return "That backup has something this game doesn't know." + left;
+    }
+    for (let i = 0; i < keys.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(data.saves, keys[i])) {
+        return "That backup is missing part of a save." + left;
+      }
+      const value = data.saves[keys[i]];
+      if (value != null && typeof value !== "string") return "That backup couldn't be read." + left;
+      if (!saveTextOk(keys[i], value == null ? null : value)) return "That backup couldn't be read." + left;
+    }
+    return "";
+  }
+
+  function parseBackupText(text) {
+    try {
+      const data = JSON.parse(text);
+      const err = backupFileError(data);
+      return err ? { error: err } : { data: data };
+    } catch (e) {
+      return { error: "That file couldn't be read. Your current save was left alone." };
+    }
+  }
+
+  function writeBackup(data) {
+    const err = backupFileError(data);
+    if (err) return err;
+    const keys = progressKeys();
+    const prev = {};
+    let started = false;
+    try {
+      keys.forEach((key) => { prev[key] = localStorage.getItem(key); });
+      started = true;
+      keys.forEach((key) => {
+        const value = data.saves[key];
+        if (value == null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      });
+      for (let i = 0; i < keys.length; i++) {
+        const value = data.saves[keys[i]];
+        const now = localStorage.getItem(keys[i]);
+        if ((value == null && now != null) || (value != null && now !== value)) {
+          throw new Error("save did not stick");
+        }
+      }
+    } catch (e) {
+      if (started) {
+        keys.forEach((key) => {
+          try {
+            if (prev[key] == null) localStorage.removeItem(key);
+            else localStorage.setItem(key, prev[key]);
+          } catch (e2) { /* leave the last good copy we can */ }
+        });
+      }
+      return "Couldn't restore that backup. Your current save was left alone.";
+    }
+    keys.forEach((key) => { delete unreadableSaves[key]; });
+    return "";
+  }
+
+  function formatBackupWhen(iso) {
+    const dt = new Date(iso);
+    if (isNaN(dt.getTime())) return "an unknown date";
+    try {
+      return dt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    } catch (e) {
+      return dt.toDateString();
+    }
+  }
+
+  function readBackupMeta() {
+    const now = Date.now();
+    const blank = { firstSeen: now, lastBackup: 0, tipDismissed: false, remindDismissed: 0, fresh: true };
+    let text = null;
+    try { text = localStorage.getItem(BACKUP_META_KEY); } catch (e) { return blank; }
+    if (text == null) return blank;
+    try {
+      const raw = JSON.parse(text);
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return blank;
+      return {
+        firstSeen: typeof raw.firstSeen === "number" ? raw.firstSeen : now,
+        lastBackup: typeof raw.lastBackup === "number" ? raw.lastBackup : 0,
+        tipDismissed: raw.tipDismissed === true,
+        remindDismissed: typeof raw.remindDismissed === "number" ? raw.remindDismissed : 0,
+        fresh: false,
+      };
+    } catch (e) {
+      return blank;
+    }
+  }
+
+  function writeBackupMeta(meta) {
+    try {
+      localStorage.setItem(BACKUP_META_KEY, JSON.stringify({
+        firstSeen: meta.firstSeen,
+        lastBackup: meta.lastBackup || 0,
+        tipDismissed: meta.tipDismissed === true,
+        remindDismissed: meta.remindDismissed || 0,
+      }));
+    } catch (e) { /* the reminder can wait */ }
+  }
+
+  function ensureBackupMeta() {
+    const meta = readBackupMeta();
+    if (!meta.fresh) return meta;
+    let text = null;
+    try { text = localStorage.getItem(BACKUP_META_KEY); } catch (e) { return meta; }
+    if (text == null) writeBackupMeta(meta);
+    return meta;
+  }
+
+  function backupReminderDue(meta, now) {
+    const clock = now || Date.now();
+    const since = meta.lastBackup || meta.firstSeen || clock;
+    if (clock - since < BACKUP_WEEK) return false;
+    if (meta.remindDismissed && clock - meta.remindDismissed < BACKUP_WEEK) return false;
+    return true;
+  }
+
+  function iosNeedsHomeTip() {
+    const ua = navigator.userAgent || "";
+    const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!ios) return false;
+    if (navigator.standalone === true) return false;
+    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return false;
+    return true;
+  }
+
+  function paintSaveNotices() {
+    const meta = ensureBackupMeta();
+    const tip = $("homeTip");
+    const remind = $("backupRemind");
+    if (tip) tip.hidden = !(iosNeedsHomeTip() && !meta.tipDismissed);
+    if (remind) remind.hidden = !backupReminderDue(meta);
+  }
+
+  function rememberBackup() {
+    const meta = ensureBackupMeta();
+    meta.lastBackup = Date.now();
+    meta.remindDismissed = 0;
+    writeBackupMeta(meta);
+    paintSaveNotices();
+  }
+
+  async function exportBackup() {
+    const text = exportBackupText();
+    if (!text) {
+      toast("A save on this device couldn't be read, so no backup was made.");
+      return;
+    }
+    const file = new File([text], "classic-duel-backup.json", { type: "application/json" });
+    const shareData = { files: [file], title: "Classic Duel backup" };
+    let shared = false;
+    const canShare = typeof navigator.canShare !== "function" || navigator.canShare(shareData);
+    if (navigator.share && canShare) {
+      try {
+        await navigator.share(shareData);
+        shared = true;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    if (!shared) {
+      try {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } catch (e) {
+        toast("Couldn't make the backup file. Your current save was left alone.");
+        return;
+      }
+    }
+    rememberBackup();
+    toast(shared ? "Backup shared." : "Backup downloaded.");
+  }
+
+  function backupSelfCheck() {
+    const sample = {};
+    progressKeys().forEach((key, i) => {
+      if (key === TOURNEY_KEY) sample[key] = null;
+      else if (key === STORE_KEY) sample[key] = JSON.stringify([{ id: "c1", name: "Deck", main: ["Dark Magician"], extra: [] }]);
+      else sample[key] = JSON.stringify({ n: i, ok: true });
+    });
+    const text = backupTextFrom(sample, "2020-01-02T03:04:05.000Z");
+    let data = null;
+    try { data = JSON.parse(text); }
+    catch (e) { console.error("Backup export did not parse"); return; }
+    const err = backupFileError(data);
+    if (err) console.error("Backup export failed its own check", err);
+    progressKeys().forEach((key) => {
+      if (data.saves[key] !== sample[key]) console.error("Backup round trip changed a save", key);
+    });
+    const broken = JSON.parse(text);
+    broken.saves[COLLECTION_KEY] = "{\"counts\":";
+    if (!backupFileError(broken)) console.error("Backup accepted an unreadable save");
+    const wrongApp = JSON.parse(text);
+    wrongApp.app = "Other Game";
+    if (!backupFileError(wrongApp)) console.error("Backup accepted the wrong app");
+    const extra = JSON.parse(text);
+    extra.saves.classicDuel_cardCache_v2 = "{}";
+    if (!backupFileError(extra)) console.error("Backup accepted an unknown key");
+    const tourneyBad = JSON.parse(text);
+    tourneyBad.saves[TOURNEY_KEY] = JSON.stringify({ version: 1 });
+    if (!backupFileError(tourneyBad)) console.error("Backup accepted an unreadable tournament");
+    const tourneyGood = JSON.parse(text);
+    const tourneyText = JSON.stringify({ version: 1, player: { main: ["Dark Magician"] }, beaten: [], chips: 2, rules: "classic" });
+    tourneyGood.saves[TOURNEY_KEY] = tourneyText;
+    if (backupFileError(tourneyGood)) console.error("Backup rejected a readable tournament", backupFileError(tourneyGood));
+    else if (tourneyGood.saves[TOURNEY_KEY] !== tourneyText) console.error("Tournament text changed");
   }
 
   function loadSettings() {
@@ -5896,7 +6230,10 @@
     }, true);
   }
 
+  let skipFlush = false;
+
   function flushSaves() {
+    if (skipFlush) return;
     persist(SETTINGS_KEY, settings);
     persist(STORE_KEY, { fl: flEnforce, decks: savedDecks });
     persist(COLLECTION_KEY, collection);
@@ -23841,14 +24178,96 @@
   if (el.btnPackRevealAll) el.btnPackRevealAll.addEventListener("click", () => revealBulk());
   if (el.btnPackSkip) el.btnPackSkip.addEventListener("click", () => skipBulk());
   el.volume.addEventListener("change", () => { unlockAudio(); if (settings.sound) sfx("draw"); });
-  el.btnReset.addEventListener("click", () => el.confirmOverlay.classList.add("open"));
+  const resetTitle = $("confirmTitle").textContent;
+  const resetBody = $("confirmBody").textContent;
+  function openResetConfirm() {
+    confirmKind = "reset";
+    pendingBackup = null;
+    $("confirmTitle").textContent = resetTitle;
+    $("confirmBody").textContent = resetBody;
+    el.confirmYes.textContent = "Reset";
+    el.confirmNo.textContent = "Cancel";
+    el.confirmYes.classList.remove("ghost");
+    el.confirmNo.classList.add("ghost");
+    el.confirmOverlay.classList.remove("keep-default");
+    el.confirmOverlay.classList.add("open");
+  }
+  function offerBackup(text) {
+    const parsed = parseBackupText(text);
+    if (parsed.error) {
+      pendingBackup = null;
+      toast(parsed.error);
+      return;
+    }
+    pendingBackup = parsed.data;
+    confirmKind = "restore";
+    $("confirmTitle").textContent = "Restore this backup?";
+    $("confirmBody").textContent = "Saved " + formatBackupWhen(parsed.data.exportedAt) + ". Use backup replaces the cards, decks, and progress on this device. Keep current leaves them as they are.";
+    el.confirmYes.textContent = "Use backup";
+    el.confirmNo.textContent = "Keep current";
+    el.confirmYes.classList.add("ghost");
+    el.confirmNo.classList.remove("ghost");
+    el.confirmOverlay.classList.add("keep-default");
+    el.confirmOverlay.classList.add("open");
+    el.confirmNo.focus();
+  }
+  el.btnReset.addEventListener("click", openResetConfirm);
+  const btnExport = $("btnExport");
+  const btnRestore = $("btnRestore");
+  const backupFile = $("backupFile");
+  if (btnExport) btnExport.addEventListener("click", () => { exportBackup(); });
+  if (btnRestore && backupFile) btnRestore.addEventListener("click", () => {
+    backupFile.value = "";
+    backupFile.click();
+  });
+  if (backupFile) backupFile.addEventListener("change", () => {
+    const file = backupFile.files && backupFile.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => offerBackup(String(reader.result || ""));
+    reader.onerror = () => toast("That file couldn't be read. Your current save was left alone.");
+    reader.readAsText(file);
+  });
+  const homeTipDismiss = $("homeTipDismiss");
+  const backupRemindDismiss = $("backupRemindDismiss");
+  if (homeTipDismiss) homeTipDismiss.addEventListener("click", () => {
+    const meta = ensureBackupMeta();
+    meta.tipDismissed = true;
+    writeBackupMeta(meta);
+    paintSaveNotices();
+  });
+  if (backupRemindDismiss) backupRemindDismiss.addEventListener("click", () => {
+    const meta = ensureBackupMeta();
+    meta.remindDismissed = Date.now();
+    writeBackupMeta(meta);
+    paintSaveNotices();
+  });
   const foilBonusClose = $("foilBonusClose");
   const foilBonusOverlay = $("foilBonusOverlay");
   if (foilBonusClose) foilBonusClose.addEventListener("click", closeFoilBonus);
   if (foilBonusOverlay) foilBonusOverlay.addEventListener("click", (e) => { if (e.target === foilBonusOverlay) closeFoilBonus(); });
-  el.confirmYes.addEventListener("click", resetProgress);
-  el.confirmNo.addEventListener("click", closeConfirm);
-  el.confirmOverlay.addEventListener("click", (e) => { if (e.target === el.confirmOverlay) closeConfirm(); });
+  el.confirmYes.addEventListener("click", () => {
+    if (confirmKind !== "restore") { resetProgress(); return; }
+    const data = pendingBackup;
+    pendingBackup = null;
+    closeConfirm();
+    const err = data ? writeBackup(data) : "That backup couldn't be read. Your current save was left alone.";
+    if (err) { toast(err); return; }
+    try { sessionStorage.setItem("classicDuel_restored", "1"); } catch (e) { /* reload still applies the file */ }
+    skipFlush = true;
+    location.reload();
+  });
+  el.confirmNo.addEventListener("click", () => { pendingBackup = null; closeConfirm(); });
+  el.confirmOverlay.addEventListener("click", (e) => {
+    if (e.target !== el.confirmOverlay) return;
+    pendingBackup = null;
+    closeConfirm();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !el.confirmOverlay.classList.contains("open")) return;
+    pendingBackup = null;
+    closeConfirm();
+  });
   el.btnHowto.addEventListener("click", () => showScreen("howto"));
   el.btnHowtoBack.addEventListener("click", () => showScreen("menu"));
   el.btnStart.addEventListener("click", () => {
@@ -24181,6 +24600,14 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flushSaves();
   });
+  backupSelfCheck();
+  paintSaveNotices();
+  try {
+    if (sessionStorage.getItem("classicDuel_restored")) {
+      sessionStorage.removeItem("classicDuel_restored");
+      toast("Backup restored.");
+    }
+  } catch (e) { /* the reloaded save is already in place */ }
   showScreen("menu");
   if (pendingFoilBonus) showFoilBonus(pendingFoilBonus);
   refreshCards();
@@ -24560,6 +24987,12 @@
         : activateSimple(p, p.hand[idx].uid);
       await leavesDone();
       return !!ok;
+    },
+    exportBackup: () => exportBackupText(),
+    restoreBackup: (text) => {
+      const parsed = parseBackupText(String(text || ""));
+      if (parsed.error) return parsed.error;
+      return writeBackup(parsed.data) || "ok";
     },
     story: (id) => {
       const scene = storyScene(id);
