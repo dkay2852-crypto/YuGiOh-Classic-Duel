@@ -3661,13 +3661,14 @@
 
   function saveCity() {
     if (!citySave) return;
-    if (!persist(CITY_KEY, citySave)) toast("Couldn't save Battle City.");
+    if (!persist(CITY_KEY, citySave) && !unreadableSaves[CITY_KEY]) toast("Couldn't save Battle City.");
   }
 
   function loadCity() {
     citySave = defaultCity();
     let raw = null;
-    try { raw = JSON.parse(localStorage.getItem(CITY_KEY) || "null"); } catch (e) { raw = null; }
+    const saved = readSaveText(CITY_KEY);
+    raw = saved.status === "ok" ? saved.value : null;
     if (!raw || typeof raw !== "object") return;
     if (cityDistrict(raw.place)) citySave.place = raw.place;
     if (raw.seenRules === true) citySave.seenRules = true;
@@ -5158,7 +5159,40 @@
     return cinematicsOn();
   }
 
+  /* Saves that are on the phone but can't be read. The game never writes over
+     these, and a copy of the raw text is kept under <key>.corrupt-<time>. */
+  const unreadableSaves = {};
+  let unreadableNoticeShown = false;
+
+  function noteUnreadableSave(key, text) {
+    if (unreadableSaves[key]) return;
+    unreadableSaves[key] = true;
+    try { localStorage.setItem(key + ".corrupt-" + Date.now(), text); } catch (e) { /* the original is still untouched */ }
+    if (!unreadableNoticeShown) {
+      unreadableNoticeShown = true;
+      toast("A saved file couldn't be read. It was kept safe and won't be overwritten.");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.toast.classList.remove("show"), 7000);
+    }
+  }
+
+  /* Tells "no save yet" (missing) apart from "save is there but unreadable". */
+  function readSaveText(key, allowList) {
+    let text = null;
+    try { text = localStorage.getItem(key); } catch (e) { return { status: "missing", text: null }; }
+    if (text == null) return { status: "missing", text: null };
+    try {
+      const value = JSON.parse(text);
+      if (value && typeof value === "object" && (allowList || !Array.isArray(value))) {
+        return { status: "ok", value: value, text: text };
+      }
+    } catch (e) { /* fall through: unreadable */ }
+    noteUnreadableSave(key, text);
+    return { status: "unreadable", text: text };
+  }
+
   function persist(key, value) {
+    if (unreadableSaves[key]) return false;
     try {
       if (value == null) {
         localStorage.removeItem(key);
@@ -5175,7 +5209,8 @@
   function loadSettings() {
     settings = { rules: "classic", anim: "on", sound: true, volume: 0.7, music: 0.55, muted: false, skipStory: false, cinematics: true, ante: false, menuTheme: "", difficulty: "normal", rank: { hard: false, expert: false, settled: false } };
     try {
-      const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+      const saved = readSaveText(SETTINGS_KEY);
+      const raw = saved.status === "ok" ? saved.value : null;
       if (!raw || typeof raw !== "object") return;
       if (raw.rules === "dk" || raw.rules === "classic") settings.rules = raw.rules;
       if (raw.anim === "fast" || raw.anim === "off" || raw.anim === "on") settings.anim = raw.anim;
@@ -5207,7 +5242,7 @@
   }
 
   function saveSettings() {
-    if (!persist(SETTINGS_KEY, settings)) toast("Couldn't save settings.");
+    if (!persist(SETTINGS_KEY, settings) && !unreadableSaves[SETTINGS_KEY]) toast("Couldn't save settings.");
   }
 
   function paintSettings() {
@@ -18385,7 +18420,8 @@
   function loadPuzzle() {
     puzzleSave = { lastSolved: "", streak: 0, claimed: "" };
     try {
-      const raw = JSON.parse(localStorage.getItem(PUZZLE_KEY) || "null");
+      const saved = readSaveText(PUZZLE_KEY);
+      const raw = saved.status === "ok" ? saved.value : null;
       if (!raw || typeof raw !== "object") return;
       if (typeof raw.lastSolved === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastSolved)) puzzleSave.lastSolved = raw.lastSolved;
       if (typeof raw.claimed === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.claimed)) puzzleSave.claimed = raw.claimed;
@@ -18398,7 +18434,7 @@
   }
 
   function savePuzzle() {
-    if (!persist(PUZZLE_KEY, puzzleSave)) toast("Couldn't save the puzzle streak.");
+    if (!persist(PUZZLE_KEY, puzzleSave) && !unreadableSaves[PUZZLE_KEY]) toast("Couldn't save the puzzle streak.");
   }
 
   function recordPuzzleSolve() {
@@ -18796,7 +18832,8 @@
     savedDecks = [];
     let migrated = false;
     try {
-      const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+      const saved = readSaveText(STORE_KEY, true);
+      const raw = saved.status === "ok" ? saved.value : null;
       let list = [];
       if (Array.isArray(raw)) {
         list = raw;
@@ -18854,7 +18891,7 @@
   }
 
   function saveStore() {
-    if (!persist(STORE_KEY, { fl: flEnforce, decks: savedDecks })) toast("Couldn't save decks.");
+    if (!persist(STORE_KEY, { fl: flEnforce, decks: savedDecks }) && !unreadableSaves[STORE_KEY]) toast("Couldn't save decks.");
   }
 
   function copyLimit(name) {
@@ -20534,8 +20571,11 @@
     collection = { counts: {}, unlocked: false, starter: false, seen: {}, foils: {}, foilBonus: false };
     let migrated = false;
     let hadSave = false;
+    let unreadable = false;
     try {
-      const raw = JSON.parse(localStorage.getItem(COLLECTION_KEY) || "null");
+      const saved = readSaveText(COLLECTION_KEY);
+      unreadable = saved.status === "unreadable";
+      const raw = saved.status === "ok" ? saved.value : null;
       if (raw && typeof raw === "object") {
         hadSave = true;
         collection.unlocked = !!raw.unlocked;
@@ -20562,6 +20602,7 @@
     } catch (e) {
       collection = { counts: {}, unlocked: false, starter: false, seen: {}, foils: {}, foilBonus: false };
     }
+    if (unreadable) return;
     if (sanitizeFoils()) migrated = true;
     const bonusNames = hadSave && !collection.foilBonus
       ? Object.keys(collection.counts).filter((name) => ownedCount(name) > 0 && cardDB[name])
@@ -21046,7 +21087,7 @@
   }
 
   function saveCollection() {
-    if (!persist(COLLECTION_KEY, collection)) toast("Couldn't save the collection.");
+    if (!persist(COLLECTION_KEY, collection) && !unreadableSaves[COLLECTION_KEY]) toast("Couldn't save the collection.");
   }
 
   function cardSeen(name) {
@@ -21378,10 +21419,13 @@
   function loadTourney() {
     tourney = null;
     try {
-      const raw = localStorage.getItem(TOURNEY_KEY);
-      if (!raw) return;
-      const data = JSON.parse(raw);
-      if (!data || data.version !== 1 || !data.player || !Array.isArray(data.player.main)) return;
+      const saved = readSaveText(TOURNEY_KEY);
+      if (saved.status !== "ok") return;
+      const data = saved.value;
+      if (data.version !== 1 || !data.player || !Array.isArray(data.player.main)) {
+        noteUnreadableSave(TOURNEY_KEY, saved.text);
+        return;
+      }
       if (!Array.isArray(data.beaten)) data.beaten = [];
       if (typeof data.chips !== "number") data.chips = STAR_START;
       if (data.rules !== "classic" && data.rules !== "dk") data.rules = "dk";
@@ -21391,7 +21435,7 @@
 
   function saveTourney() {
     const ok = tourney ? persist(TOURNEY_KEY, tourney) : persist(TOURNEY_KEY, null);
-    if (!ok) toast("Couldn't save the tournament.");
+    if (!ok && !unreadableSaves[TOURNEY_KEY]) toast("Couldn't save the tournament.");
     refreshContinue();
   }
 
@@ -21493,7 +21537,7 @@
 
   function saveProfile() {
     if (!profile) return;
-    if (!persist(PROFILE_KEY, profile)) toast("Couldn't save your duelist.");
+    if (!persist(PROFILE_KEY, profile) && !unreadableSaves[PROFILE_KEY]) toast("Couldn't save your duelist.");
   }
 
   function noteDuelResult(you) {
@@ -21551,7 +21595,8 @@
   function loadProfile() {
     profile = defaultProfile();
     let raw = null;
-    try { raw = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null"); } catch (e) { raw = null; }
+    const saved = readSaveText(PROFILE_KEY);
+    raw = saved.status === "ok" ? saved.value : null;
     if (raw && typeof raw === "object") {
       if (typeof raw.name === "string" && raw.name.trim()) profile.name = raw.name.trim().slice(0, 16);
       if (AVATARS.some((a) => a.id === raw.avatar)) profile.avatar = raw.avatar;
@@ -21687,7 +21732,8 @@
   function loadWallet() {
     wallet = { coins: 0, sets: [], cleared: [], rivalId: "" };
     try {
-      const raw = JSON.parse(localStorage.getItem(WALLET_KEY) || "null");
+      const saved = readSaveText(WALLET_KEY);
+      const raw = saved.status === "ok" ? saved.value : null;
       if (!raw || typeof raw !== "object") return;
       if (typeof raw.coins === "number" && isFinite(raw.coins) && raw.coins > 0) {
         wallet.coins = Math.floor(raw.coins);
@@ -21710,7 +21756,7 @@
   }
 
   function saveWallet() {
-    if (!persist(WALLET_KEY, wallet)) toast("Couldn't save Duel Points.");
+    if (!persist(WALLET_KEY, wallet) && !unreadableSaves[WALLET_KEY]) toast("Couldn't save Duel Points.");
   }
 
   function paintWallet() {
@@ -22906,6 +22952,11 @@
   }
 
   function resetProgress() {
+    /* The player chose to erase progress, so locked saves may be replaced.
+       Their backup copies (<key>.corrupt-<time>) are kept. */
+    Object.keys(unreadableSaves).forEach((key) => {
+      if (key !== SETTINGS_KEY) delete unreadableSaves[key];
+    });
     tourney = null;
     collection = { counts: {}, unlocked: false, starter: false, seen: {} };
     grantStarter();
@@ -23067,7 +23118,7 @@
 
   function saveChallenges() {
     if (!challengeSave) return;
-    if (!persist(CHALLENGE_KEY, challengeSave)) toast("Couldn't save weekly challenges.");
+    if (!persist(CHALLENGE_KEY, challengeSave) && !unreadableSaves[CHALLENGE_KEY]) toast("Couldn't save weekly challenges.");
   }
 
   function noteFullWeek() {
@@ -23108,7 +23159,8 @@
   function loadChallenges() {
     challengeSave = freshChallenges();
     let raw = null;
-    try { raw = JSON.parse(localStorage.getItem(CHALLENGE_KEY) || "null"); } catch (e) { raw = null; }
+    const saved = readSaveText(CHALLENGE_KEY);
+    raw = saved.status === "ok" ? saved.value : null;
     if (raw && typeof raw === "object") {
       if (typeof raw.week === "string" && /^\d{4}-W\d{2}$/.test(raw.week)) challengeSave.week = raw.week;
       if (typeof raw.lastFull === "string" && /^\d{4}-W\d{2}$/.test(raw.lastFull)) challengeSave.lastFull = raw.lastFull;
@@ -23286,13 +23338,14 @@
 
   function saveTrade() {
     if (!tradeSave) return;
-    if (!persist(TRADE_KEY, tradeSave)) toast("Couldn't save trades.");
+    if (!persist(TRADE_KEY, tradeSave) && !unreadableSaves[TRADE_KEY]) toast("Couldn't save trades.");
   }
 
   function loadTrades() {
     tradeSave = freshTrade();
     let raw = null;
-    try { raw = JSON.parse(localStorage.getItem(TRADE_KEY) || "null"); } catch (e) { raw = null; }
+    const saved = readSaveText(TRADE_KEY);
+    raw = saved.status === "ok" ? saved.value : null;
     if (raw && typeof raw === "object") {
       if (typeof raw.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.day)) tradeSave.day = raw.day;
       if (typeof raw.total === "number" && isFinite(raw.total) && raw.total > 0) {
