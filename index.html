@@ -1605,6 +1605,8 @@
       border-radius: 6px; border: 1px solid var(--gold-dim);
       background: #1a2c48; color: var(--cream); font: inherit; font-size: 0.68rem;
     }
+    #homeTipSettings[hidden],
+    #backupBlock .set-copy[hidden] { display: none !important; }
     #backupFile { display: none; }
 
     /* —— Story scenes (one screen, tap to advance) —— */
@@ -2787,11 +2789,11 @@
             <button type="button" id="btnRestore">Restore</button>
           </div>
           <div class="set-copy">
-            <span id="homeTipSettings">Add Classic Duel to your Home Screen (Share, then Add to Home Screen) so Safari doesn't erase your saves after 7 days.</span>
+            <span id="homeTipSettings" hidden>Add Classic Duel to your Home Screen (Share, then Add to Home Screen) so Safari doesn't erase your saves after 7 days.</span>
           </div>
         </div>
       </div>
-      <input type="file" id="backupFile" accept="application/json,.json" hidden />
+      <input type="file" id="backupFile" accept=".json,application/json" hidden />
       <button type="button" class="menu-btn danger" id="btnReset">Reset Progress</button>
       <button type="button" class="menu-btn" id="btnSettingsBack">Back</button>
     </section>
@@ -5108,6 +5110,7 @@
     if (name !== "duel") setLogOpen(false);
     if (name === "menu" || name === "island" || name === "shop") paintWallet();
     if (name === "menu") paintMenu();
+    if (name === "settings") revealSettingsTip();
     paintDifficulty();
     if (name === "menu" || name === "builder" || name === "binder") paintNewBadge();
     paintShadowChrome();
@@ -5281,18 +5284,41 @@
     return saved.status === "ok" || saved.status === "missing";
   }
 
+  function saveSlotName(key) {
+    if (key === COLLECTION_KEY) return "Card collection";
+    if (key === STORE_KEY) return "Custom decks";
+    if (key === WALLET_KEY) return "Duel Points";
+    if (key === CITY_KEY) return "Battle City";
+    if (key === PROFILE_KEY) return "Profile";
+    if (key === SETTINGS_KEY) return "Settings";
+    if (key === TOURNEY_KEY) return "Tournament";
+    if (key === PUZZLE_KEY) return "Daily puzzle";
+    if (key === CHALLENGE_KEY) return "Challenges";
+    if (key === TRADE_KEY) return "Trades";
+    return "A save";
+  }
+
+  /* Healthy saves are copied. A damaged one is left out and named in skipped.
+     The live copy stays where it is. */
   function collectProgress() {
     const saves = {};
+    const skipped = [];
     const keys = progressKeys();
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
       let text = null;
       try { text = localStorage.getItem(key); }
-      catch (e) { return null; }
-      if (!saveTextOk(key, text)) return null;
+      catch (e) {
+        skipped.push(saveSlotName(key));
+        continue;
+      }
+      if (!saveTextOk(key, text)) {
+        skipped.push(saveSlotName(key));
+        continue;
+      }
       saves[key] = text;
     }
-    return saves;
+    return { saves: saves, skipped: skipped };
   }
 
   function backupTextFrom(saves, exportedAt) {
@@ -5305,9 +5331,17 @@
   }
 
   function exportBackupText() {
-    const saves = collectProgress();
-    if (!saves) return "";
-    return backupTextFrom(saves, new Date().toISOString());
+    return backupTextFrom(collectProgress().saves, new Date().toISOString());
+  }
+
+  function skippedSaveMessage(skipped, backedUp) {
+    if (!skipped.length) return "";
+    let names = skipped[0];
+    if (skipped.length === 2) names = skipped[0] + " and " + skipped[1];
+    else if (skipped.length > 2) names = skipped.slice(0, -1).join(", ") + ", and " + skipped[skipped.length - 1];
+    const one = skipped.length === 1;
+    const tail = backedUp ? "The other saves were backed up." : "No backup was made.";
+    return names + (one ? " was skipped because it couldn't be read. " : " were skipped because they couldn't be read. ") + tail;
   }
 
   function backupFileError(data) {
@@ -5328,9 +5362,7 @@
       if (keys.indexOf(names[i]) < 0) return "That backup has something this game doesn't know." + left;
     }
     for (let i = 0; i < keys.length; i++) {
-      if (!Object.prototype.hasOwnProperty.call(data.saves, keys[i])) {
-        return "That backup is missing part of a save." + left;
-      }
+      if (!Object.prototype.hasOwnProperty.call(data.saves, keys[i])) continue;
       const value = data.saves[keys[i]];
       if (value != null && typeof value !== "string") return "That backup couldn't be read." + left;
       if (!saveTextOk(keys[i], value == null ? null : value)) return "That backup couldn't be read." + left;
@@ -5351,7 +5383,7 @@
   function writeBackup(data) {
     const err = backupFileError(data);
     if (err) return err;
-    const keys = progressKeys();
+    const keys = progressKeys().filter((key) => Object.prototype.hasOwnProperty.call(data.saves, key));
     const prev = {};
     let started = false;
     try {
@@ -5407,6 +5439,7 @@
         firstSeen: typeof raw.firstSeen === "number" ? raw.firstSeen : now,
         lastBackup: typeof raw.lastBackup === "number" ? raw.lastBackup : 0,
         tipDismissed: raw.tipDismissed === true,
+        settingsTipSeen: raw.settingsTipSeen === true,
         remindDismissed: typeof raw.remindDismissed === "number" ? raw.remindDismissed : 0,
         fresh: false,
       };
@@ -5421,6 +5454,7 @@
         firstSeen: meta.firstSeen,
         lastBackup: meta.lastBackup || 0,
         tipDismissed: meta.tipDismissed === true,
+        settingsTipSeen: meta.settingsTipSeen === true,
         remindDismissed: meta.remindDismissed || 0,
       }));
     } catch (e) { /* the reminder can wait */ }
@@ -5447,9 +5481,23 @@
     const ua = navigator.userAgent || "";
     const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (!ios) return false;
+    if (/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|GSA\//.test(ua)) return false;
+    if (!/Safari/.test(ua)) return false;
     if (navigator.standalone === true) return false;
     if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return false;
     return true;
+  }
+
+  function settingsTipVisible(meta) {
+    return iosNeedsHomeTip() && !meta.tipDismissed && !meta.settingsTipSeen;
+  }
+
+  function paintSettingsTip(meta) {
+    const settingsTip = $("homeTipSettings");
+    if (!settingsTip) return;
+    const show = settingsTipVisible(meta);
+    settingsTip.hidden = !show;
+    if (settingsTip.parentElement) settingsTip.parentElement.hidden = !show;
   }
 
   function paintSaveNotices() {
@@ -5458,6 +5506,17 @@
     const remind = $("backupRemind");
     if (tip) tip.hidden = !(iosNeedsHomeTip() && !meta.tipDismissed);
     if (remind) remind.hidden = !backupReminderDue(meta);
+    paintSettingsTip(meta);
+  }
+
+  /* The Settings sentence stays up for this visit, then stays hidden. */
+  function revealSettingsTip() {
+    const meta = ensureBackupMeta();
+    const show = settingsTipVisible(meta);
+    paintSettingsTip(meta);
+    if (!show) return;
+    meta.settingsTipSeen = true;
+    writeBackupMeta(meta);
   }
 
   function rememberBackup() {
@@ -5468,12 +5527,20 @@
     paintSaveNotices();
   }
 
+  function holdToast() {
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.toast.classList.remove("show"), 7000);
+  }
+
   async function exportBackup() {
-    const text = exportBackupText();
-    if (!text) {
-      toast("A save on this device couldn't be read, so no backup was made.");
+    const collected = collectProgress();
+    const note = skippedSaveMessage(collected.skipped, Object.keys(collected.saves).length > 0);
+    if (!Object.keys(collected.saves).length) {
+      toast(note || "A save on this device couldn't be read, so no backup was made.");
+      holdToast();
       return;
     }
+    const text = backupTextFrom(collected.saves, new Date().toISOString());
     const file = new File([text], "classic-duel-backup.json", { type: "application/json" });
     const shareData = { files: [file], title: "Classic Duel backup" };
     let shared = false;
@@ -5502,7 +5569,9 @@
       }
     }
     rememberBackup();
-    toast(shared ? "Backup shared." : "Backup downloaded.");
+    const done = shared ? "Backup shared." : "Backup downloaded.";
+    toast(note ? done + " " + note : done);
+    if (note) holdToast();
   }
 
   function backupSelfCheck() {

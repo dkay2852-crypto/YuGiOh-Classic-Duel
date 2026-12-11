@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { test } from "node:test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +9,7 @@ import puppeteer from "puppeteer-core";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const chrome = process.env.CHROME_PATH || "/usr/bin/google-chrome";
-const shots = "/opt/cursor/artifacts";
+const shots = path.join(tmpdir(), "classic-duel-backup-tests");
 const WEEK = 8 * 24 * 60 * 60 * 1000;
 const KEYS = [
   "classicDuel_collection_v1",
@@ -108,20 +109,35 @@ test("backup export and restore", { timeout: 120000 }, async () => {
   assert.equal(notices.remind, false);
   await page.screenshot({ path: path.join(shots, "backup_iphone_notices.png") });
 
+  await page.click("#btnSettings");
+  await page.waitForSelector("#backupBlock");
+  const settingsFirst = await page.$eval("#homeTipSettings", (node) => ({
+    hidden: node.hidden,
+    text: node.textContent,
+  }));
+  assert.equal(settingsFirst.hidden, false);
+  assert.equal(settingsFirst.text, TIP);
+  assert.equal(await page.$eval("#backupBlock strong", (node) => node.textContent), "Backup / Restore");
+  assert.equal(await page.$eval("#backupFile", (node) => node.getAttribute("accept")), ".json,application/json");
+  await page.click("#btnSettingsBack");
+  await page.click("#btnSettings");
+  await page.waitForSelector("#backupBlock");
+  assert.equal(await page.$eval("#homeTipSettings", (node) => node.hidden), true);
+  await page.click("#btnSettingsBack");
+
   await page.click("#homeTipDismiss");
   await page.click("#backupRemindDismiss");
   const hidden = await page.evaluate(() => ({
     tip: document.getElementById("homeTip").hidden,
     remind: document.getElementById("backupRemind").hidden,
+    settings: document.getElementById("homeTipSettings").hidden,
   }));
   assert.equal(hidden.tip, true);
   assert.equal(hidden.remind, true);
+  assert.equal(hidden.settings, true);
 
   await page.click("#btnSettings");
   await page.waitForSelector("#backupBlock");
-  const settingsText = await page.$eval("#homeTipSettings", (node) => node.textContent);
-  assert.equal(settingsText, TIP);
-  assert.equal(await page.$eval("#backupBlock strong", (node) => node.textContent), "Backup / Restore");
   await page.evaluate(() => document.getElementById("backupBlock").scrollIntoView({ block: "center" }));
   await page.screenshot({ path: path.join(shots, "backup_settings.png") });
 
@@ -221,13 +237,13 @@ test("backup export and restore", { timeout: 120000 }, async () => {
   assert.match(restoredToast, /Backup restored/);
 
   await page.reload({ waitUntil: "load" });
-  const tipAfter = await page.evaluate((tip) => ({
+  const tipAfter = await page.evaluate(() => ({
     tip: document.getElementById("homeTip").hidden,
-    settings: document.getElementById("homeTipSettings").textContent,
+    settings: document.getElementById("homeTipSettings").hidden,
     remind: document.getElementById("backupRemind").hidden,
-  }), TIP);
+  }));
   assert.equal(tipAfter.tip, true);
-  assert.equal(tipAfter.settings, TIP);
+  assert.equal(tipAfter.settings, true);
   assert.equal(tipAfter.remind, true);
 
   assert.deepEqual(errors, []);
@@ -237,7 +253,7 @@ test("backup export and restore", { timeout: 120000 }, async () => {
   }
 });
 
-test("unreadable collection is not exported or overwritten", { timeout: 60000 }, async () => {
+test("one damaged save is skipped and the rest are exported", { timeout: 60000 }, async () => {
   const server = await serve();
   const url = "http://127.0.0.1:" + server.address().port + "/index.html";
   const browser = await puppeteer.launch({
@@ -249,11 +265,23 @@ test("unreadable collection is not exported or overwritten", { timeout: 60000 },
   const errors = [];
   page.on("pageerror", (err) => errors.push(String(err && err.stack || err)));
   const broken = "{\"counts\":{\"Blue-Eyes White Dragon\":3";
+  const wallet = '{ "coins": 777, "sets": [], "cleared": [], "rivalId": "" }';
   await page.evaluateOnNewDocument((value) => {
     localStorage.setItem("classicDuel_collection_v1", value);
   }, broken);
   await page.goto(url, { waitUntil: "load" });
   await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await page.evaluate((value) => {
+    localStorage.setItem("classicDuel_wallet_v1", value);
+    navigator.share = async (data) => {
+      const file = data.files && data.files[0];
+      window.__sharedName = file ? file.name : "";
+      window.__sharedText = file ? await file.text() : "";
+    };
+    navigator.canShare = () => true;
+  }, wallet);
+  await page.evaluate(() => document.getElementById("btnExport").click());
+  await page.waitForFunction(() => window.__sharedName === "classic-duel-backup.json");
   const state = await page.evaluate(() => {
     const copies = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -263,15 +291,70 @@ test("unreadable collection is not exported or overwritten", { timeout: 60000 },
     return {
       raw: localStorage.getItem("classicDuel_collection_v1"),
       copies: copies.length,
-      exported: window.ClassicDuel.exportBackup(),
+      shared: window.__sharedText,
       toast: document.getElementById("toast").textContent,
     };
   });
+  const exported = JSON.parse(state.shared);
   assert.equal(state.raw, broken);
   assert.ok(state.copies >= 1);
-  assert.equal(state.exported, "");
-  assert.match(state.toast, /kept safe/);
+  assert.equal(exported.app, "Classic Duel");
+  assert.equal(exported.saves.classicDuel_wallet_v1, wallet);
+  assert.equal(Object.prototype.hasOwnProperty.call(exported.saves, "classicDuel_collection_v1"), false);
+  assert.equal(state.shared.indexOf(broken), -1);
+  assert.match(state.toast, /Card collection was skipped/);
+  assert.match(state.toast, /other saves were backed up/);
+  const restored = await page.evaluate((text) => window.ClassicDuel.restoreBackup(text), state.shared);
+  assert.equal(restored, "ok");
+  assert.equal(await page.evaluate(() => localStorage.getItem("classicDuel_wallet_v1")), wallet);
+  assert.equal(await page.evaluate(() => localStorage.getItem("classicDuel_collection_v1")), broken);
   assert.deepEqual(errors, []);
   await browser.close();
   server.close();
+});
+
+test("home tip only on iOS Safari, and Got it hides the Settings tip", { timeout: 90000 }, async () => {
+  const server = await serve();
+  const url = "http://127.0.0.1:" + server.address().port + "/index.html";
+  const browser = await puppeteer.launch({
+    executablePath: chrome,
+    headless: true,
+    args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
+  });
+  const agents = [
+    ["ios-chrome", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0.6478.54 Mobile/15E148 Safari/604.1"],
+    ["ios-firefox", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/127.0 Mobile/15E148 Safari/605.1.15"],
+    ["android", "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"],
+    ["desktop", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"],
+  ];
+  try {
+    for (const [name, ua] of agents) {
+      const page = await browser.newPage();
+      await page.setUserAgent(ua);
+      await page.goto(url, { waitUntil: "load" });
+      const shown = await page.evaluate(() => ({
+        home: document.getElementById("homeTip").hidden,
+        settings: document.getElementById("homeTipSettings").hidden,
+      }));
+      assert.equal(shown.home, true, name);
+      assert.equal(shown.settings, true, name);
+      await page.close();
+    }
+    const page = await browser.newPage();
+    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await page.setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1");
+    await page.goto(url, { waitUntil: "load" });
+    assert.equal(await page.$eval("#homeTip", (node) => node.hidden), false);
+    await page.click("#homeTipDismiss");
+    assert.equal(await page.$eval("#homeTip", (node) => node.hidden), true);
+    await page.click("#btnSettings");
+    assert.equal(await page.$eval("#homeTipSettings", (node) => node.hidden), true);
+    await page.reload({ waitUntil: "load" });
+    assert.equal(await page.$eval("#homeTip", (node) => node.hidden), true);
+    await page.click("#btnSettings");
+    assert.equal(await page.$eval("#homeTipSettings", (node) => node.hidden), true);
+  } finally {
+    await browser.close();
+    server.close();
+  }
 });
