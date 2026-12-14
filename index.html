@@ -22,8 +22,14 @@
       var saved = JSON.parse(localStorage.getItem("classicDuel_settings_v1") || "null");
       var anim = saved && saved.anim;
       if (anim !== "fast" && anim !== "off" && anim !== "on") anim = "on";
+      var speed = saved && saved.speed;
+      if (speed !== "fast" && speed !== "instant") speed = "normal";
+      var fx = anim === "off" ? 0 : anim === "fast" ? 0.45 : 1;
+      if (speed === "instant") fx = 0;
+      else if (speed === "fast") fx *= 0.45;
       document.documentElement.setAttribute("data-anim", anim);
-      document.documentElement.style.setProperty("--fx", anim === "off" ? "0" : anim === "fast" ? "0.45" : "1");
+      document.documentElement.setAttribute("data-speed", speed);
+      document.documentElement.style.setProperty("--fx", String(fx));
       var wallet = JSON.parse(localStorage.getItem("classicDuel_wallet_v1") || "null");
       var col = JSON.parse(localStorage.getItem("classicDuel_collection_v1") || "null");
       var beaten = (wallet && wallet.cleared && wallet.cleared.indexOf("pegasus") >= 0) || (col && col.unlocked);
@@ -1514,6 +1520,20 @@
     }
     #coin.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
     html[data-anim="off"] #coin { transition: none; }
+    html[data-speed="instant"] .zone.anim-summon,
+    html[data-speed="instant"] .zone.anim-set,
+    html[data-speed="instant"] .card.anim-flip,
+    html[data-speed="instant"] .hc.anim-draw,
+    html[data-speed="instant"] .pile.anim-draw,
+    html[data-speed="instant"] .lp.lp-hit,
+    html[data-speed="instant"] .fx-shatter,
+    html[data-speed="instant"] .fx-swirl,
+    html[data-speed="instant"] .fx-flip,
+    html[data-speed="instant"] .fx-reveal,
+    html[data-speed="instant"] #coin {
+      animation: none;
+      transition: none;
+    }
 
     .lp { transition: background 0.2s; }
     .lp.lp-hit { animation: lpHit calc(0.5s * var(--fx, 1)) ease; }
@@ -2718,6 +2738,17 @@
           <div class="rules-row" id="setRules">
             <button type="button" id="setClassic" class="on">Classic</button>
             <button type="button" id="setDK">Duelist Kingdom</button>
+          </div>
+        </div>
+        <div class="set-block">
+          <div class="set-copy">
+            <strong>Duel Speed</strong>
+            <span>Normal is today's speed. Fast shortens summons, attacks, flips, damage, draws, messages, and the computer's pauses. Instant skips those animations. The cards played stay the same.</span>
+          </div>
+          <div class="rules-row" id="setSpeed" role="group" aria-label="Duel Speed">
+            <button type="button" data-speed="normal" class="on" aria-pressed="true">Normal</button>
+            <button type="button" data-speed="fast" aria-pressed="false">Fast</button>
+            <button type="button" data-speed="instant" aria-pressed="false">Instant</button>
           </div>
         </div>
         <div class="set-block">
@@ -4915,7 +4946,7 @@
   let collection = { counts: {}, unlocked: false };
   let pendingFoilBonus = null;
   let prize = null;
-  let settings = { rules: "classic", anim: "on", sound: true, volume: 0.7, skipStory: false, cinematics: true, ante: false, menuTheme: "", difficulty: "normal", rank: { hard: false, expert: false, settled: false } };
+  let settings = { rules: "classic", anim: "on", sound: true, volume: 0.7, skipStory: false, cinematics: true, ante: false, menuTheme: "", difficulty: "normal", speed: "normal", rank: { hard: false, expert: false, settled: false } };
   let shopMode = "buy";
   let savesReady = false;
   let wallet = { coins: 0, sets: [], cleared: [], rivalId: "" };
@@ -5130,7 +5161,7 @@
     el.toast.textContent = msg;
     el.toast.classList.add("show");
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => el.toast.classList.remove("show"), 2200);
+    toast._t = setTimeout(() => el.toast.classList.remove("show"), toastLife(2200));
   }
 
   function log(msg) {
@@ -5161,11 +5192,38 @@
     if (logOpen) paintLog();
   }
 
+  function duelSpeed() {
+    const s = settings && settings.speed;
+    return s === "fast" || s === "instant" ? s : "normal";
+  }
+
+  function speedScale() {
+    const s = duelSpeed();
+    if (s === "instant") return 0;
+    if (s === "fast") return 0.45;
+    return 1;
+  }
+
+  function pace(ms) {
+    const n = Math.max(0, Number(ms) || 0);
+    const scale = speedScale();
+    if (scale === 0) return 0;
+    if (scale === 1) return n;
+    return n === 0 ? 0 : Math.max(1, Math.round(n * scale));
+  }
+
+  function toastLife(ms) {
+    const t = pace(ms);
+    return t > 0 ? t : 800;
+  }
+
   function animDelay(ms) {
     if (window.__FAST) return Math.min(ms, 16);
     if (!settings || settings.anim === "off") return 0;
-    if (settings.anim === "fast") return Math.max(50, Math.min(180, Math.round(ms * 0.45)));
-    return Math.min(ms, 880);
+    const base = settings.anim === "fast"
+      ? Math.max(50, Math.min(180, Math.round(ms * 0.45)))
+      : Math.min(ms, 880);
+    return pace(base);
   }
 
   function wait(ms) {
@@ -5175,15 +5233,19 @@
   }
 
   function fxOn() {
-    return !window.__FAST && settings && settings.anim !== "off";
+    return !window.__FAST && settings && settings.anim !== "off" && duelSpeed() !== "instant";
   }
 
   function applyAnimMode() {
     const mode = settings.anim === "fast" || settings.anim === "off" ? settings.anim : "on";
     settings.anim = mode;
-    const fx = mode === "off" ? "0" : mode === "fast" ? "0.45" : "1";
+    let fx = mode === "off" ? 0 : mode === "fast" ? 0.45 : 1;
+    const scale = speedScale();
+    if (scale === 0) fx = 0;
+    else fx *= scale;
     document.documentElement.setAttribute("data-anim", mode);
-    document.documentElement.style.setProperty("--fx", fx);
+    document.documentElement.setAttribute("data-speed", duelSpeed());
+    document.documentElement.style.setProperty("--fx", String(fx));
     document.documentElement.setAttribute("data-cine", cinematicsOn() ? "on" : "off");
   }
 
@@ -5610,13 +5672,20 @@
   }
 
   function loadSettings() {
-    settings = { rules: "classic", anim: "on", sound: true, volume: 0.7, music: 0.55, muted: false, skipStory: false, cinematics: true, ante: false, menuTheme: "", difficulty: "normal", rank: { hard: false, expert: false, settled: false } };
+    settings = { rules: "classic", anim: "on", sound: true, volume: 0.7, music: 0.55, muted: false, skipStory: false, cinematics: true, ante: false, menuTheme: "", difficulty: "normal", speed: "normal", rank: { hard: false, expert: false, settled: false } };
+    let sawSave = false;
+    let choseSpeed = false;
     try {
       const saved = readSaveText(SETTINGS_KEY);
       const raw = saved.status === "ok" ? saved.value : null;
-      if (!raw || typeof raw !== "object") return;
+      if (raw && typeof raw === "object") {
+      sawSave = true;
       if (raw.rules === "dk" || raw.rules === "classic") settings.rules = raw.rules;
       if (raw.anim === "fast" || raw.anim === "off" || raw.anim === "on") settings.anim = raw.anim;
+      if (raw.speed === "normal" || raw.speed === "fast" || raw.speed === "instant") {
+        settings.speed = raw.speed;
+        choseSpeed = true;
+      }
       if (typeof raw.sound === "boolean") settings.sound = raw.sound;
       if (raw.sound === false && typeof raw.muted !== "boolean") settings.muted = true;
       if (typeof raw.muted === "boolean") settings.muted = raw.muted;
@@ -5637,9 +5706,11 @@
       if (typeof raw.volume === "number" && isFinite(raw.volume)) {
         settings.volume = Math.max(0, Math.min(1, raw.volume));
       }
+      }
     } catch (e) { /* defaults */ }
-    if (!localStorage.getItem(SETTINGS_KEY) && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!sawSave && !choseSpeed && !localStorage.getItem(SETTINGS_KEY) && motionReduced()) {
       settings.anim = "off";
+      settings.speed = "fast";
     }
     applyAnimMode();
   }
@@ -5656,6 +5727,12 @@
     }
     document.querySelectorAll("#setAnim button").forEach((b) => {
       b.classList.toggle("on", b.dataset.anim === settings.anim);
+    });
+    const speed = duelSpeed();
+    document.querySelectorAll("#setSpeed button").forEach((b) => {
+      const on = b.dataset.speed === speed;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if (el.soundToggle) {
       el.soundToggle.classList.toggle("on", !!settings.muted);
@@ -6071,7 +6148,7 @@
     n.style.width = r.width + "px";
     n.style.height = r.height + "px";
     el.fxLayer.appendChild(n);
-    setTimeout(() => { if (n.parentNode) n.parentNode.removeChild(n); }, ms || 700);
+    setTimeout(() => { if (n.parentNode) n.parentNode.removeChild(n); }, pace(ms || 700));
     return n;
   }
 
@@ -6115,7 +6192,7 @@
       n.appendChild(img);
     }
     el.fxLayer.appendChild(n);
-    setTimeout(() => { if (n.parentNode) n.parentNode.removeChild(n); }, 680);
+    setTimeout(() => { if (n.parentNode) n.parentNode.removeChild(n); }, pace(680));
   }
 
   function fxSwirl(node) {
@@ -6145,7 +6222,7 @@
     }
     const def = card.classList.contains("def");
     const base = def ? "rotate(90deg) scale(0.68) " : "";
-    card.style.transition = "transform " + (settings.anim === "fast" ? "80ms" : "160ms") + " ease-out";
+    card.style.transition = "transform " + pace(settings.anim === "fast" ? 80 : 160) + "ms ease-out";
     card.style.zIndex = "6";
     card.style.transform = base + "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px)";
     await wait(180);
@@ -6251,14 +6328,14 @@
         box.classList.add("lp-hit");
       }
     }
-    if (previous == null || lpView[key] == null || !settings || settings.anim === "off" || window.__FAST) {
+    if (previous == null || lpView[key] == null || !settings || settings.anim === "off" || window.__FAST || duelSpeed() === "instant") {
       lpView[key] = target;
       node.textContent = String(target);
       return;
     }
     const from = lpView[key];
     const token = ++lpToken[key];
-    const dur = settings.anim === "fast" ? 220 : 680;
+    const dur = pace(settings.anim === "fast" ? 220 : 680) || 1;
     const start = performance.now();
     const step = (now) => {
       if (lpToken[key] !== token) return;
@@ -6427,7 +6504,7 @@
     node.classList.remove("go");
     void node.offsetWidth;
     node.classList.add("go");
-    const ms = settings.anim === "fast" ? 700 : 1500;
+    const ms = pace(settings.anim === "fast" ? 700 : 1500);
     cineTimer = setTimeout(finishCinematic, ms);
   }
 
@@ -15985,7 +16062,8 @@
   function showCoin(heads) {
     el.coin.textContent = heads ? "HEADS" : "TAILS";
     el.coin.classList.add("show");
-    setTimeout(() => el.coin.classList.remove("show"), animDelay(880) || (window.__FAST ? 30 : 420));
+    const coinHold = animDelay(880);
+    setTimeout(() => el.coin.classList.remove("show"), coinHold || (duelSpeed() === "instant" ? 0 : (window.__FAST ? 30 : 420)));
   }
 
   async function activateTimeWizard(owner, uid, call) {
@@ -16566,9 +16644,17 @@
       state.turnCount++;
       log(state.aiName + "'s turn…");
       render();
-      setTimeout(() => {
-        if (state && state.gen === gen && !state.winner) beginTurn("ai");
-      }, animDelay(420) || (window.__FAST ? 16 : 16));
+      let spins = 0;
+      const handoff = () => {
+        if (!state || state.gen !== gen || state.winner) return;
+        if (state.busy && spins < 40) {
+          spins += 1;
+          setTimeout(handoff, 16);
+          return;
+        }
+        beginTurn("ai");
+      };
+      setTimeout(handoff, animDelay(420) || 16);
     } else {
       state.turnCount++;
       log("Your turn.");
@@ -20777,7 +20863,8 @@
     log(m.name + " tosses " + flips.join(" ") + ".");
     el.coin.textContent = flips.join(" ");
     el.coin.classList.add("show");
-    setTimeout(() => el.coin.classList.remove("show"), animDelay(880) || (window.__FAST ? 30 : 420));
+    const coinHold = animDelay(880);
+    setTimeout(() => el.coin.classList.remove("show"), coinHold || (duelSpeed() === "instant" ? 0 : (window.__FAST ? 30 : 420)));
     await wait(700);
     if (!state || state.winner) return;
     if (heads >= 2 && foe.monsters[foeIdx]) {
@@ -21972,7 +22059,7 @@
       const next = titleQueue.shift();
       if (!next) { titleToastOn = false; return; }
       toast("Title unlocked: " + next);
-      setTimeout(step, 2300);
+      setTimeout(step, toastLife(2300));
     };
     step();
   }
@@ -24178,6 +24265,13 @@
     paintSettings();
     saveSettings();
   });
+  $("setSpeed").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !b.dataset.speed) return;
+    settings.speed = b.dataset.speed === "instant" ? "instant" : b.dataset.speed === "fast" ? "fast" : "normal";
+    paintSettings();
+    saveSettings();
+  });
   el.soundToggle.addEventListener("click", () => {
     unlockAudio();
     settings.muted = !settings.muted;
@@ -24777,6 +24871,15 @@
     reloadTourney: () => { loadTourney(); return tourney; },
     rules: () => rulesMode,
     settings: () => Object.assign({}, settings),
+    duelSpeed: () => duelSpeed(),
+    setDuelSpeed: (speed) => {
+      settings.speed = speed === "instant" ? "instant" : speed === "fast" ? "fast" : "normal";
+      applyAnimMode();
+      saveSettings();
+      paintSettings();
+      return duelSpeed();
+    },
+    duelDelay: (ms) => animDelay(ms),
     difficulty: () => ({
       level: chosenDifficulty(),
       hard: rankOpen("hard"),
